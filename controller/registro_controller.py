@@ -31,3 +31,29 @@ class RegistroController:
         except ValueError:
             return "Ese usuario ya existe"
         return None
+
+    def registrar_pendiente(self, nombre: str, usuario: str, contrasena: str, repetir: str) -> str | None:
+        """"Registra una cuenta pendiente"""
+
+        if any(not campo.strip() for campo in (nombre, usuario, contrasena, repetir)):
+            return "Rellena todos los campos"
+
+        if contrasena != repetir:
+            return "Las contraseñas no coinciden"
+
+        sal, contrasena_hash = hashear(contrasena)
+
+        nuevo_usuario = crear_usuario({
+            "nombre": nombre.strip(),
+            "usuario": usuario.strip(),
+            "rol": "pendiente",
+            "sal": sal,
+            "hash": contrasena_hash,
+        })
+
+        try:
+            self.repositorio.anadir(nuevo_usuario)
+        except ValueError:
+            return "Ese usuario ya existe"
+
+        return None

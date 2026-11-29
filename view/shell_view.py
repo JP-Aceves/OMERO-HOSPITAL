@@ -14,21 +14,27 @@ from typing import Callable
 
 import flet as ft
 
+from controller.actuadores_controller import ActuadoresController
 from controller.navegacion import MENU_POR_ROL
-from model.usuario import Usuario
+from model.usuario import Administrador, Usuario
+from persistence.repositorio_zonas import RepositorioZonas
 from view import tema
+from view.actuadores_view import ActuadoresView
 
 NOMBRE_ROL = {
     "administrador": "Administrador",
     "jefe_sanidad": "Jefe de sanidad",
     "responsable_carpa": "Responsable de carpa",
     "tecnico_logistica": "Técnico de logística",
+    "pendiente": "Cuenta pendiente",
 }
 
 ICONO_RUTA = {
     "/inicio": ft.Icons.DASHBOARD_OUTLINED,
     "/zonas": ft.Icons.MAP_OUTLINED,
     "/usuarios": ft.Icons.PEOPLE_OUTLINE,
+    "/pendiente": ft.Icons.HOURGLASS_EMPTY,
+    "/historico": ft.Icons.SHOW_CHART,
 }
 
 ANCHO_PANEL = 260
@@ -125,8 +131,11 @@ class ShellView:
     # ---------- contenido ----------
 
     def _zona_contenido(self) -> ft.Control:
+        controles = [self.contenido]
+        if self.usuario.ROL == Administrador.ROL:
+            controles.append(ActuadoresView(self.usuario, ActuadoresController(RepositorioZonas())))
         return ft.Container(
-            content=ft.Column([self.contenido], scroll=ft.ScrollMode.AUTO, expand=True),
+            content=ft.Column(controles, scroll=ft.ScrollMode.AUTO, expand=True),
             expand=True,
             padding=32,
         )
