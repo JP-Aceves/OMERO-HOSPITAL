@@ -55,12 +55,28 @@ class TecnicoLogistica(Usuario):
     ROL = "tecnico_logistica"
 
 
+class Administrador(Usuario):
+    """Gestiona las cuentas de usuario. Responsable: Medina (OME-57)."""
+    ROL = "administrador"
+
+
+class Pendiente(Usuario):
+    """Cuenta recién registrada, todavía sin rol. Responsable: Mariana (OME-61).
+
+    Solo ve la pantalla "Cuenta pendiente" hasta que el administrador le asigna
+    un rol. Mariana: añadirla a crear_usuario cuando implemente el registro.
+    """
+    ROL = "pendiente"
+
+
 def crear_usuario(datos: dict) -> Usuario:
     """Crea la subclase correcta a partir de un dict leído del JSON."""
     roles = {
         "jefe_sanidad": JefeSanidad,
         "responsable_carpa": ResponsableCarpa,
         "tecnico_logistica": TecnicoLogistica,
+        "administrador": Administrador,
+        "pendiente" : Pendiente,
     }
     clase_usuario = roles.get(datos["rol"])
     if clase_usuario is None:

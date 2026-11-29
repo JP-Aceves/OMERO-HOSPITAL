@@ -27,7 +27,8 @@ Proyecto integrador de **Proyecto de Informática I y II**, Grado en Ingeniería
 
 | Rol | Qué ve |
 |---|---|
-| **Jefe de sanidad** | Todas las zonas, alertas, histórico, predicciones, gestión de usuarios |
+| **Administrador** | Gestión de las cuentas de usuario |
+| **Jefe de sanidad** | Todas las zonas, gestión de zonas y sensores, asignación de responsables, alertas, histórico y predicciones |
 | **Responsable de carpa** | Temperatura, humedad, calidad del aire, luz y ventilación de su carpa |
 | **Técnico de logística** | Nivel de depósitos, humo/gas, viento, control de actuadores |
 
@@ -81,7 +82,7 @@ Tests: `pytest`
 
 | Carpeta | Qué va dentro |
 |---|---|
-| `model/` | Clases del dominio (Usuario, Nodo, ListaEnlazada) |
+| `model/` | Clases del dominio (Usuario, Zona, Sensor, Actuador, Lectura, Nodo, ListaEnlazada) |
 | `view/` | Pantallas de Flet. Nunca leen el JSON directamente |
 | `controller/` | Reciben eventos de las vistas y coordinan |
 | `service/` | Lógica reutilizable (simulador, alertas, estadística) |
@@ -91,11 +92,91 @@ Tests: `pytest`
 
 Normas de trabajo con Git: ver [CONTRIBUTING.md](CONTRIBUTING.md).
 
+### Contratos del Sprint 3 (OME-59)
+
+Clases y funciones vacías con sus firmas y `raise NotImplementedError("OME-XX")`. Cada uno rellena las suyas sin cambiar las firmas sin avisar.
+
+| Archivo | Qué es | Quién |
+|---|---|---|
+| `model/usuario.py` · `Pendiente` | Cuenta registrada sin rol | Mariana (OME-61) |
+| `controller/registro_controller.py` · `registrar_pendiente()` | Registro sin rol | Mariana (OME-61) |
+| `controller/usuarios_controller.py` · `pendientes()`, `aprobar()`, `crear_cuenta()` | El admin aprueba y crea cuentas | Mariana (OME-61) |
+| `view/pendiente_view.py` | Pantalla "Cuenta pendiente" | Mariana (OME-61) |
+| `model/alerta.py`, `service/alertas.py` | Alertas de aviso y crítico | Medina (OME-60) |
+| `controller/dashboard_controller.py` · `alertas()` | Alertas activas, todas o de un usuario | Medina (OME-60) |
+| `service/prediccion.py` | Regresión lineal del vaciado del depósito | Ivan (OME-65) |
+| `controller/actuadores_controller.py` | Encender y apagar ventilador y LED | Rodas (OME-66) |
+| `controller/carpa_controller.py`, `view/dashboard_carpa_view.py` | Dashboard "Mi carpa" | Rodas (OME-62) |
+| `controller/tecnico_controller.py`, `view/dashboard_tecnico_view.py` | Dashboard "Recursos" | Ivan (OME-63) |
+
+Mientras un dashboard no esté hecho, `main.py` sigue enseñando el inicio del Sprint 2 (o "en construcción"), así la app no se rompe.
+
+## Formato de los datos (A-03)
+
+`data/zonas.json`: cada zona con sus sensores y actuadores. `responsable` es el nombre de usuario asignado (o `null`).
+
+```json
+[
+  {
+    "id": "Z1",
+    "nombre": "Carpa de hospitalización",
+    "tipo": "carpa",
+    "responsable": "carpa",
+    "sensores": [
+      {"id": "S1", "nombre": "DHT22 temperatura", "tipo": "temperatura", "umbral_aviso": 28, "umbral_critico": 32}
+    ],
+    "actuadores": [
+      {"id": "A1", "nombre": "Ventilador", "tipo": "ventilador", "encendido": false}
+    ]
+  }
+]
+```
+
+`data/lecturas.json`: lo genera el simulador (`python -m service.simulador --rondas 50`) y no se sube a Git. Cada lectura tiene el mismo formato que enviará el ESP32 en el segundo semestre.
+
+```json
+[
+  {"zona": "Z1", "sensor": "S1", "tipo": "temperatura", "valor": 31.4, "unidad": "°C", "fecha_hora": "2026-11-10T18:30:00"}
+]
+```
+
+**Cómo simula (OME-33).** Cada ronda crea una lectura por sensor: el valor parte de la última lectura guardada, se acerca un 20 % a su valor normal (el centro de la zona verde) y suma una variación aleatoria pequeña; un 5 % de las veces da un pico más allá del umbral crítico (hacia abajo en los sensores INVERSO) y en la ronda siguiente vuelve a lo normal. El depósito no tiene picos: solo baja entre 0,5 y 2 puntos por ronda y se rellena al 90-100 % cuando baja del 10 %. Opciones: `--rondas`, `--minutos` (separación entre rondas, 5 por defecto) y `--semilla` (mismos valores en cada ejecución); si ya hay lecturas se añaden detrás, así que para empezar de cero borra `data/lecturas.json`.
+
+**Lecturas en directo (OME-71).** Con la app abierta y una sesión de jefe, carpa o técnico, `main.py` pide una ronda nueva cada 5 segundos (`INTERVALO_LECTURAS`) y refresca la pantalla abierta: dashboards, alertas, semáforos, actuadores e histórico se actualizan solos. Todas las pantallas comparten el mismo lector y las mismas lecturas en memoria, así ninguna pisa el `lecturas.json` de otra. El LED de evacuación lo sigue apagando a mano el técnico.
+
+**Cómo predice el vaciado del depósito (OME-65).** `service/prediccion.py` ajusta una recta `nivel = a + b · t` por mínimos cuadrados, sin librerías, con `t` en minutos desde la primera lectura y `n` lecturas:
+
+```
+b = (n · Σt·y − Σt · Σy) / (n · Σt² − (Σt)²)    pendiente, en % por minuto (negativa si baja)
+a = (Σy − b · Σt) / n                            nivel que marca la recta en t = 0
+```
+
+El depósito llega a 0 % cuando `a + b · t = 0`, es decir, a los `t = −a / b` minutos de la primera lectura. Ejemplo: 100, 98, 96, 94 y 92 % cada 10 minutos dan `a = 100` y `b = −0,2`, así que se vacía a los 500 minutos. Solo se usan las lecturas desde el último rellenado (una subida de más de 10 puntos entre dos lecturas seguidas): con el histórico entero la gráfica es un diente de sierra y la pendiente sale mucho más pequeña de lo real (con 200 rondas y `--semilla 1`, 0,034 % por minuto con todo el histórico frente a 0,251 % por minuto en el último tramo). Devuelve `None` si en ese tramo hay menos de 5 lecturas o si el nivel no baja (`b ≥ 0`).
+
+## Umbrales (fuente: tabla "Umbrales iniciales por sensor" del documento del proyecto)
+
+| `tipo` | Sensor | Unidad | Aviso | Crítico | Malo si | Rango simulado |
+|---|---|---|---|---|---|---|
+| `temperatura` | DHT22 | °C | 28 | 32 | sube | 15 a 45 |
+| `humedad` | DHT22 | % | 60 | 70 | sube | 20 a 95 |
+| `calidad_aire` | MQ-135 | % sobre la base | 20 | 50 | sube | 0 a 100 |
+| `humo_gas` | MQ-2 | % sobre la base | 20 | 50 | sube | 0 a 100 |
+| `viento` | Anemómetro | km/h | 30 | 50 | sube | 0 a 90 |
+| `luz` | LDR | % | 40 | 20 | **baja** (`INVERSO`) | 0 a 100 |
+| `nivel_deposito` | HC-SR04 | % | 50 | 20 | **baja** (`INVERSO`) | 0 a 100 |
+
+- Los MQ, sin calibrar, no dan ppm exactos: se mide el % por encima del valor base en aire limpio.
+- La humedad también es mala por debajo de 30 % (aviso) y 20 % (crítico); ese lado se añade en el Sprint 3 (HU-09).
+- Estado de un sensor: si no es inverso, a partir del crítico es crítico y a partir del aviso es aviso; si es inverso, igual hacia abajo. El estado de una zona es el peor de sus sensores.
+- Si cambia un umbral, se cambia en el documento del proyecto y aquí, en ningún otro sitio.
+
+Tipos de zona: `carpa`, `zona_tecnica`, `exterior`. Tipos de actuador: `ventilador`, `led_semaforo`, `led_evacuacion`.
+
 ## Roadmap S1
 
 - [x] Sprint 0 · Anteproyecto, Product Backlog y mockups
-- [ ] Sprint 1 · Estructura base y autenticación
-- [ ] Sprint 2 · Gestión de datos (CRUD) y simulador de sensores
+- [x] Sprint 1 · Estructura base y autenticación (`v0.1-sprint1`)
+- [x] Sprint 2 · Gestión de datos (CRUD) y simulador de sensores (`v0.2-sprint2`)
 - [ ] Sprint 3 · Dashboards, alertas y estadística
 - [ ] Sprint 4 · Optimización y entrega final
 
@@ -107,6 +188,7 @@ Normas de trabajo con Git: ver [CONTRIBUTING.md](CONTRIBUTING.md).
 | Jose Aceves | @JP-Aceves |
 | Alejandro Rodas | @AlejandroRodasSamblasUniversidadEuropea |
 | Ivan Sanz | @ivansnzlpz |
+| Mariana Mora | |
 
 Docente: Jorge García González
 
