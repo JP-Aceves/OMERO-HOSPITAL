@@ -147,8 +147,9 @@ def main(page: ft.Page) -> None:
         page.go(navegacion.ruta_inicial(encontrado.ROL))
         return None
 
-    def al_registrar(nombre, usuario, contrasena, repetir, rol):
-        error = registro.registrar(nombre, usuario, contrasena, repetir, rol)
+    def al_registrar(nombre, usuario, contrasena, repetir):
+        # OME-61: la cuenta nace sin rol, como pendiente, hasta que el administrador le asigna uno
+        error = registro.registrar_pendiente(nombre, usuario, contrasena, repetir)
         if error is None:
             page.go("/login")
         return error
