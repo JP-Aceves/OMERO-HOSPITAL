@@ -11,6 +11,7 @@ from controller.dashboard_controller import DashboardController
 from controller.zonas_controller import ZonasController
 from main import main
 from model.actuador import Actuador
+from model.alerta import Alerta
 from model.lista_enlazada import ListaEnlazada
 from model.sensor import SensorHumoGas, SensorTemperatura
 from model.usuario import Administrador, JefeSanidad, ResponsableCarpa, TecnicoLogistica, hashear
@@ -116,8 +117,8 @@ def test_dashboard_aplica_la_salida_del_generador_de_alertas(zonas, tmp_path, mo
         assert configuracion.buscar(lambda zona: zona.id == "Z2") is not None
         assert ronda.buscar(lambda lectura: lectura.sensor == "HZ2").valor == 60
         alertas = ListaEnlazada()
-        alertas.insertar(SimpleNamespace(zona="Z2", sensor="HZ2", tipo="humo_gas", nivel="aviso"))
-        alertas.insertar(SimpleNamespace(zona="Z3", sensor="HZ3", tipo="humo_gas", nivel="critico"))
+        alertas.insertar(Alerta("Z2", "HZ2", "humo_gas", 60, "%", "aviso", "2026-12-04T18:00:00"))
+        alertas.insertar(Alerta("Z3", "HZ3", "humo_gas", 60, "%", "critico", "2026-12-04T18:00:00"))
         return alertas
 
     monkeypatch.setattr(dashboard_module, "alertas_de_ronda", generar_alertas)
