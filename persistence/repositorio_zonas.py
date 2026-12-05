@@ -1,6 +1,7 @@
 """Lectura y escritura de zonas (con sus sensores y actuadores) en JSON. Responsable: Ivan (OME-34)."""
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import RLock
@@ -35,7 +36,8 @@ class RepositorioZonas:
         usando los umbrales que había al abrirlo aunque el jefe los cambie en
         "Zonas y sensores".
         """
-        self._zonas = self.cargar()
+        with _bloqueo_zonas:
+            self._zonas = self.cargar()
 
     def guardar(self) -> None:
         """Escribe todas las zonas en el JSON."""
@@ -65,6 +67,29 @@ class RepositorioZonas:
                 self._guardar_zonas(zonas)
             self._zonas = zonas
 
+    @contextmanager
+    def liberar_responsable(self, usuario: str) -> Iterator[None]:
+        """Libera sus zonas y restaura la asignación si falla el cambio de cuenta."""
+        with _bloqueo_zonas:
+            zonas = self.cargar()
+            afectadas = ListaEnlazada()
+            for zona in zonas:
+                if zona.responsable == usuario:
+                    zona.responsable = None
+                    afectadas.insertar(zona)
+            if afectadas:
+                self._guardar_zonas(zonas)
+            try:
+                yield
+            except Exception:
+                if afectadas:
+                    for zona in afectadas:
+                        zona.responsable = usuario
+                    self._guardar_zonas(zonas)
+                self._zonas = zonas
+                raise
+            self._zonas = zonas
+
     def listar(self) -> ListaEnlazada:
         """Todas las zonas, en el orden del fichero."""
         return self._zonas
@@ -83,13 +108,19 @@ class RepositorioZonas:
             self._guardar_zonas(zonas)
             self._zonas = zonas
 
-    def actualizar(self, zona: Zona, *, conservar_estados: bool = False) -> None:
-        """Sustituye la zona con ese id. El editor conserva los estados vigentes."""
+    def actualizar(
+        self, zona: Zona, *, conservar_estados: bool = False, conservar_datos_zona: bool = False,
+    ) -> None:
+        """Sustituye la zona y conserva los datos vigentes que el cambio no edita."""
         with _bloqueo_zonas:
             zonas = self.cargar()
             anterior = zonas.buscar(lambda existente: existente.id == zona.id)
             if anterior is None:
                 raise ValueError(f"No existe ninguna zona con el id {zona.id}")
+            if conservar_datos_zona:
+                zona.nombre = anterior.nombre
+                zona.tipo = anterior.tipo
+                zona.responsable = anterior.responsable
             if conservar_estados:
                 for actuador in zona.actuadores:
                     vigente = anterior.actuadores.buscar(
