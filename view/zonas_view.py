@@ -304,7 +304,7 @@ class ZonasView:
     # ================= acciones directas =================
 
     def _guardar_zona(self, _evento=None) -> None:
-        """Guarda nombre y tipo, y cambia el responsable si se ha tocado (HU-04)."""
+        """Guarda nombre, tipo y responsable como un único cambio."""
         zona = self._buscar(self.controlador.listar(self.usuario), self.id_seleccionada)
         if zona is None:
             return
@@ -313,12 +313,7 @@ class ZonasView:
         nuevo = self.campo_responsable.value
         nuevo = None if nuevo in (None, SIN_RESPONSABLE) else nuevo
 
-        error = self.controlador.editar_zona(zona.id, nombre, tipo, zona.responsable)
-        if error is None and nuevo != zona.responsable:
-            if nuevo is None:
-                error = self.controlador.editar_zona(zona.id, nombre, tipo, None)
-            else:
-                error = self.controlador.asignar_responsable(zona.id, nuevo)
+        error = self.controlador.editar_zona(zona.id, nombre, tipo, nuevo)
         self._resultado(error, "Cambios guardados.")
 
     def _eliminar_sensor(self, id_sensor: str) -> None:
