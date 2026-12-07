@@ -18,6 +18,7 @@ from controller.carpa_controller import CarpaController
 from controller.dashboard_controller import DashboardController
 from controller.historico_controller import HistoricoController
 from controller.login_controller import LoginController
+from controller.mapa_controller import MapaController
 from controller.registro_controller import RegistroController
 from controller.tecnico_controller import TecnicoController
 from controller.usuarios_controller import UsuariosController
@@ -33,6 +34,7 @@ from view.dashboard_tecnico_view import DashboardTecnicoView
 from view.historico_view import HistoricoView
 from view.inicio_view import InicioView
 from view.login_view import LoginView
+from view.mapa_view import MapaView
 from view.pendiente_view import PendienteView
 from view.registro_view import RegistroView
 from view.shell_view import ShellView
@@ -120,12 +122,16 @@ def main(page: ft.Page) -> None:
     def contenido_historico(usuario):
         return abrir(HistoricoView(usuario, HistoricoController(RepositorioZonas(), lecturas)))
 
+    def contenido_mapa(usuario):  # OME-82
+        return abrir(MapaView(usuario, MapaController(lector, ActuadoresController(zonas_lector))))
+
     PANTALLAS = {
         "/inicio": (contenido_inicio, "OME-40"),
         "/zonas": (contenido_zonas, "OME-35"),
         "/usuarios": (contenido_usuarios, "OME-57"),
         "/pendiente": (contenido_pendiente, "OME-61"),
         "/historico": (contenido_historico, "OME-70"),
+        "/mapa": (contenido_mapa, "OME-82"),
     }
 
     def construir_contenido(ruta, usuario):

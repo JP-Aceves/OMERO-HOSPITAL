@@ -35,6 +35,7 @@ ICONO_RUTA = {
     "/usuarios": ft.Icons.PEOPLE_OUTLINE,
     "/pendiente": ft.Icons.HOURGLASS_EMPTY,
     "/historico": ft.Icons.SHOW_CHART,
+    "/mapa": ft.Icons.VIEW_IN_AR_OUTLINED,
 }
 
 ANCHO_PANEL = 260
