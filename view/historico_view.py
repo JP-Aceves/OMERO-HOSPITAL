@@ -6,7 +6,12 @@ las últimas lecturas. La vista no toca el modelo: todo llega del controlador.
 
 OME-71: cambiar de sensor recarga todo, las fechas se eligen en un calendario y
 la pantalla se refresca sola con cada ronda de lecturas (main.py llama a refrescar()).
+
+OME-76: el jefe de sanidad puede cambiar a la «Vista global»: todas las zonas y
+todos sus sensores a la vez, con sus cifras, una gráfica pequeña por sensor y un
+botón para abrir cualquier sensor en la vista de detalle.
 """
+import json
 import math
 from datetime import datetime
 
@@ -24,6 +29,15 @@ PRIMER_DIA_CALENDARIO = datetime(2026, 1, 1)
 FORMATO_DIA = "%d/%m/%Y"
 COLOR_ESTADO = {NORMAL: tema.NORMAL, AVISO: tema.AVISO, CRITICO: tema.CRITICO}
 NOMBRE_ESTADO = {NORMAL: "Normal", AVISO: "Aviso", CRITICO: "Crítico"}
+POR_SENSOR, GLOBAL = "sensor", "global"
+NOMBRE_TIPO_ZONA = {"carpa": "Carpa", "zona_tecnica": "Zona técnica", "exterior": "Exterior"}
+
+
+def porcentaje(parte: int, total: int) -> str:
+    """3 de 40 -> "7,5 %"; sin total, "0 %"."""
+    if not total:
+        return "0 %"
+    return f"{round(100 * parte / total, 1):g} %".replace(".", ",")
 
 
 def numero(valor: float) -> str:
@@ -71,6 +85,7 @@ class HistoricoView:
     def __init__(self, usuario: Usuario, controlador: HistoricoController) -> None:
         self.usuario = usuario
         self.controlador = controlador
+        self.modo = POR_SENSOR
 
     def construir(self) -> ft.Control:
         """Devuelve el contenido; main.py lo mete dentro de ShellView."""
@@ -91,13 +106,26 @@ class HistoricoView:
         self.resultado = ft.Column(spacing=16)
         self._firma = None
         self._cargar_sensores()
+        self.caja_zona = ft.Container(self.campo_zona, col={"xs": 12, "md": 6, "xl": 3})
+        self.caja_sensor = ft.Container(self.campo_sensor, col={"xs": 12, "md": 6, "xl": 3})
+        # OME-76: solo quien el controlador deja (el jefe de sanidad) ve el selector de la vista global
+        self.selector_modo = ft.SegmentedButton(
+            segments=[
+                ft.Segment(value=POR_SENSOR, label=ft.Text("Por sensor"), icon=ft.Icon(ft.Icons.SHOW_CHART)),
+                ft.Segment(value=GLOBAL, label=ft.Text("Vista global"),
+                           icon=ft.Icon(ft.Icons.DASHBOARD_OUTLINED)),
+            ],
+            selected={POR_SENSOR}, allow_multiple_selection=False, allow_empty_selection=False,
+            show_selected_icon=False, on_change=self._al_cambiar_modo, key="historico_modo",
+            visible=self.controlador.puede_ver_global(self.usuario),
+        )
 
         filtro = tarjeta(
             ft.Column([
                 ft.ResponsiveRow(
                     [
-                        ft.Container(self.campo_zona, col={"xs": 12, "md": 6, "xl": 3}),
-                        ft.Container(self.campo_sensor, col={"xs": 12, "md": 6, "xl": 3}),
+                        self.caja_zona,
+                        self.caja_sensor,
                         ft.Container(self.campo_desde, col={"xs": 12, "md": 4, "xl": 2}),
                         ft.Container(self.campo_hasta, col={"xs": 12, "md": 4, "xl": 2}),
                         ft.Container(
@@ -119,9 +147,18 @@ class HistoricoView:
                      else "Consulta las lecturas pasadas de las zonas que tienes asignadas")
         self.contenido = ft.Column(
             [
-                ft.Text("Histórico y estadísticas", size=30, color=tema.TEXTO, weight=ft.FontWeight.BOLD,
-                        font_family=tema.FUENTE_TITULOS),
-                ft.Text(subtitulo, size=15, color=tema.TEXTO_SUAVE),
+                ft.Row(
+                    [
+                        ft.Column([
+                            ft.Text("Histórico y estadísticas", size=30, color=tema.TEXTO,
+                                    weight=ft.FontWeight.BOLD, font_family=tema.FUENTE_TITULOS),
+                            ft.Text(subtitulo, size=15, color=tema.TEXTO_SUAVE),
+                        ], spacing=4),
+                        self.selector_modo,
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
                 ft.ResponsiveRow([filtro]),
                 self.resultado,
             ],
@@ -143,6 +180,30 @@ class HistoricoView:
     def _aplicar(self, _evento=None) -> None:
         self._mostrar()
         self._refrescar()
+
+    def _al_cambiar_modo(self, evento=None) -> None:
+        # Flet manda lo elegido en evento.data ('["global"]'); si no llega, se mira el control
+        try:
+            elegido = json.loads(evento.data)[0]
+        except (AttributeError, TypeError, ValueError, IndexError):
+            elegido = next(iter(self.selector_modo.selected or {POR_SENSOR}))
+        self._cambiar_modo(elegido)
+
+    def _cambiar_modo(self, modo: str) -> None:
+        if modo == GLOBAL and not self.controlador.puede_ver_global(self.usuario):
+            modo = POR_SENSOR
+        self.modo = modo
+        self.selector_modo.selected = {modo}
+        self.caja_zona.visible = self.caja_sensor.visible = modo == POR_SENSOR
+        self._firma = None
+        self._aplicar()
+
+    def _ver_detalle(self, id_zona: str, id_sensor: str) -> None:
+        """Desde la vista global, abre ese sensor en la vista de detalle con las mismas fechas."""
+        self.campo_zona.value = id_zona
+        self._cargar_sensores()
+        self.campo_sensor.value = id_sensor
+        self._cambiar_modo(POR_SENSOR)
 
     def _quitar_fechas(self, _evento=None) -> None:
         self.campo_desde.value = ""
@@ -178,6 +239,9 @@ class HistoricoView:
         self.campo_sensor.value = sensores[0]["id"] if sensores else None
 
     def _mostrar(self, solo_si_cambia: bool = False) -> None:
+        if self.modo == GLOBAL:
+            self._mostrar_global(solo_si_cambia)
+            return
         datos = self.controlador.consultar(self.usuario, self.campo_zona.value, self.campo_sensor.value,
                                            self.campo_desde.value, self.campo_hasta.value)
         if isinstance(datos, str):
@@ -197,6 +261,30 @@ class HistoricoView:
                                                color=tema.TEXTO_SUAVE, key="historico_vacio")]
             return
         self.resultado.controls = [self._tarjetas(datos), self._cuerpo(datos)]
+
+    def _mostrar_global(self, solo_si_cambia: bool = False) -> None:
+        datos = self.controlador.consultar_global(self.usuario, self.campo_desde.value, self.campo_hasta.value)
+        if isinstance(datos, str):
+            self.error.value = datos
+            self.error.visible = True
+            self._firma = None
+            return
+        self.error.visible = False
+        ultimas = tuple(s["ultima"]["fecha_hora"] if s["ultima"] else None
+                        for zona in datos["zonas"] for s in zona["sensores"])
+        firma = (GLOBAL, self.campo_desde.value, self.campo_hasta.value, datos["total"], ultimas)
+        if solo_si_cambia and firma == self._firma:
+            return
+        self._firma = firma
+        if not datos["zonas"]:
+            self.resultado.controls = [ft.Text("Todavía no hay zonas en el campamento.", color=tema.TEXTO_SUAVE,
+                                               key="historico_global_vacio")]
+            return
+        self.resultado.controls = [
+            self._cifras_globales(datos),
+            self._reparto(datos),
+            ft.ResponsiveRow([self._tarjeta_zona(zona) for zona in datos["zonas"]], spacing=14, run_spacing=14),
+        ]
 
     def _refrescar(self) -> None:
         if getattr(self, "contenido", None) is not None and self.contenido.page is not None:
@@ -327,3 +415,144 @@ class HistoricoView:
             ft.Text("Últimas lecturas", size=15, color=tema.TEXTO, weight=ft.FontWeight.W_600),
             tabla,
         ], spacing=8)
+
+    # ---------- vista global (OME-76) ----------
+
+    def _cifras_globales(self, datos: dict) -> ft.ResponsiveRow:
+        def cifra(titulo: str, valor: str, detalle: str, clave: str, color: str = tema.TEXTO) -> ft.Container:
+            return tarjeta(
+                ft.Column([
+                    ft.Text(titulo, size=14, color=tema.TEXTO_SUAVE),
+                    ft.Text(valor, size=28, color=color, weight=ft.FontWeight.BOLD,
+                            font_family=tema.FUENTE_TITULOS, key=clave),
+                    ft.Text(detalle, size=13, color=tema.TEXTO_SUAVE),
+                ], spacing=4),
+                col={"xs": 6, "lg": 3},
+            )
+
+        total = datos["total"]
+        zonas = len(datos["zonas"])
+        return ft.ResponsiveRow([
+            cifra("Lecturas", str(total), f"de {zonas} zonas en el periodo", "historico_global_total"),
+            cifra("Fuera de rango", str(datos["fuera"]), f"{porcentaje(datos['fuera'], total)} de las lecturas",
+                  "historico_global_fuera", tema.AVISO if datos["fuera"] else tema.TEXTO),
+            cifra("Críticas", str(datos["criticas"]), f"{porcentaje(datos['criticas'], total)} de las lecturas",
+                  "historico_global_criticas", tema.CRITICO if datos["criticas"] else tema.TEXTO),
+            cifra("Zonas con críticas", f"{datos['zonas_con_criticas']} de {zonas}", "en algún momento del periodo",
+                  "historico_global_zonas_criticas"),
+        ], spacing=14, run_spacing=14)
+
+    def _reparto(self, datos: dict) -> ft.Control:
+        """Barra con el reparto de todas las lecturas entre normal, aviso y crítico."""
+        total = datos["total"]
+        tramos, leyenda = [], []
+        for estado in (NORMAL, AVISO, CRITICO):
+            cuantas = datos["estados"][estado]
+            if cuantas:
+                tramos.append(ft.Container(bgcolor=COLOR_ESTADO[estado], expand=cuantas, height=14,
+                                           tooltip=f"{NOMBRE_ESTADO[estado]}: {cuantas}"))
+            leyenda.append(ft.Row([
+                ft.Container(width=10, height=10, border_radius=5, bgcolor=COLOR_ESTADO[estado]),
+                ft.Text(f"{NOMBRE_ESTADO[estado]} {porcentaje(cuantas, total)}", size=13, color=tema.TEXTO,
+                        key=f"historico_global_reparto_{estado}"),
+            ], spacing=6, tight=True))
+        if not tramos:
+            tramos = [ft.Container(bgcolor=tema.BORDE, expand=1, height=14)]
+        return tarjeta(
+            ft.Column([
+                ft.Text("Cómo han estado las lecturas", size=15, color=tema.TEXTO, weight=ft.FontWeight.W_600),
+                ft.Container(ft.Row(tramos, spacing=2), border_radius=7, clip_behavior=ft.ClipBehavior.HARD_EDGE),
+                ft.Row(leyenda, spacing=18, wrap=True),
+            ], spacing=10),
+            col={"xs": 12},
+        )
+
+    def _tarjeta_zona(self, zona: dict) -> ft.Container:
+        detalle = f"{NOMBRE_TIPO_ZONA.get(zona['tipo'], zona['tipo'])} · responsable: {zona['responsable'] or 'sin asignar'}"
+        resumen = f"{zona['total']} lecturas · {zona['fuera']} fuera de rango"
+        cabecera = ft.Row(
+            [
+                ft.Column([
+                    ft.Text(zona["nombre"], size=18, color=tema.TEXTO, weight=ft.FontWeight.W_600,
+                            font_family=tema.FUENTE_TITULOS, key=f"historico_global_zona_{zona['id']}"),
+                    ft.Text(detalle, size=13, color=tema.TEXTO_SUAVE),
+                ], spacing=2, expand=True),
+                ft.Column([
+                    tema.etiqueta_estado(zona["estado"], NOMBRE_ESTADO[zona["estado"]]),
+                    ft.Text(resumen, size=12, color=tema.TEXTO_SUAVE),
+                ], spacing=4, horizontal_alignment=ft.CrossAxisAlignment.END),
+            ],
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
+        filas = [self._fila_sensor(zona["id"], sensor) for sensor in zona["sensores"]]
+        if not filas:
+            filas = [ft.Text("Esta zona no tiene sensores.", size=13, color=tema.TEXTO_SUAVE)]
+        return tarjeta(
+            ft.Column([cabecera, ft.Divider(height=1, color=tema.BORDE), *filas], spacing=12),
+            col={"xs": 12, "xl": 6},
+        )
+
+    def _fila_sensor(self, id_zona: str, sensor: dict) -> ft.Control:
+        unidad = sensor["unidad"]
+        if sensor["total"] == 0:
+            valor = ft.Text("Sin lecturas", size=15, color=tema.TEXTO_SUAVE)
+            cifras = ft.Text("No hay lecturas en el periodo elegido", size=12, color=tema.TEXTO_SUAVE)
+            grafica: ft.Control = ft.Container(height=48)
+        else:
+            ultima = sensor["ultima"]
+            valor = ft.Row([
+                ft.Text(f"{numero(ultima['valor'])} {unidad}", size=18, color=tema.TEXTO, weight=ft.FontWeight.BOLD,
+                        key=f"historico_global_valor_{id_zona}_{sensor['id']}"),
+                tema.etiqueta_estado(ultima["estado"], NOMBRE_ESTADO[ultima["estado"]]),
+            ], spacing=8, tight=True, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+            cifras = ft.Text(
+                f"Media {numero(sensor['media'])} · Máx. {numero(sensor['maximo']['valor'])} · "
+                f"Mín. {numero(sensor['minimo']['valor'])} · {sensor['fuera']} fuera de rango",
+                size=12, color=tema.TEXTO_SUAVE,
+            )
+            grafica = self._minigrafica(sensor)
+        return ft.ResponsiveRow(
+            [
+                ft.Column([
+                    ft.Text(sensor["nombre"], size=13, color=tema.TEXTO_SUAVE),
+                    valor,
+                    cifras,
+                ], spacing=2, col={"xs": 12, "sm": 6}),
+                ft.Container(grafica, col={"xs": 9, "sm": 4}, alignment=ft.alignment.center),
+                ft.Container(
+                    ft.IconButton(ft.Icons.OPEN_IN_FULL, icon_color=tema.PRIMARIO, tooltip="Ver en detalle",
+                                  on_click=lambda _evento: self._ver_detalle(id_zona, sensor["id"]),
+                                  key=f"historico_global_detalle_{id_zona}_{sensor['id']}"),
+                    col={"xs": 3, "sm": 2}, alignment=ft.alignment.center_right,
+                ),
+            ],
+            spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+
+    @staticmethod
+    def _minigrafica(sensor: dict) -> ft.Control:
+        """Gráfica pequeña sin ejes: la evolución del sensor y su línea de aviso."""
+        puntos = sensor["serie"]
+        valores = [p["valor"] for p in puntos] + [sensor["umbral_aviso"]]
+        minimo, maximo = min(valores), max(valores)
+        margen = (maximo - minimo) * 0.1 or 1
+        ultimo = max(len(puntos) - 1, 1)
+        color = COLOR_ESTADO[sensor["ultima"]["estado"]] if sensor["ultima"] else tema.PRIMARIO
+        return ft.LineChart(
+            data_series=[
+                ft.LineChartData(
+                    data_points=[ft.LineChartDataPoint(0, sensor["umbral_aviso"], show_tooltip=False),
+                                 ft.LineChartDataPoint(ultimo, sensor["umbral_aviso"], show_tooltip=False)],
+                    color=ft.Colors.with_opacity(0.6, tema.AVISO), stroke_width=1, dash_pattern=[4, 3],
+                ),
+                ft.LineChartData(
+                    data_points=[ft.LineChartDataPoint(i, p["valor"], show_tooltip=False) for i, p in enumerate(puntos)],
+                    color=color, stroke_width=2, curved=True, prevent_curve_over_shooting=True,
+                    below_line_bgcolor=ft.Colors.with_opacity(0.10, color),
+                ),
+            ],
+            min_x=0, max_x=ultimo, min_y=minimo - margen, max_y=maximo + margen,
+            left_axis=ft.ChartAxis(show_labels=False, labels_size=0),
+            bottom_axis=ft.ChartAxis(show_labels=False, labels_size=0),
+            border=ft.border.all(0, ft.Colors.TRANSPARENT), interactive=False, height=48,
+        )
