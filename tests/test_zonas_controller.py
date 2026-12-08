@@ -99,10 +99,10 @@ def test_crear_zona_rechaza_datos_invalidos_sin_persistir(contexto, nombre, tipo
 def test_editar_zona_actualiza_campos_sin_perder_dispositivos(contexto):
     controlador, repo_zonas, *_ = contexto
 
-    assert controlador.editar_zona("Z1", "Carpa ampliada", "carpa", "logistica") is None
+    assert controlador.editar_zona("Z1", "Zona ampliada", "zona_tecnica", "logistica") is None
 
     recargada = RepositorioZonas(repo_zonas.ruta).buscar("Z1")
-    assert recargada.nombre == "Carpa ampliada"
+    assert (recargada.nombre, recargada.tipo) == ("Zona ampliada", "zona_tecnica")
     assert recargada.responsable == "logistica"
     assert len(recargada.sensores) == 4
     assert len(recargada.actuadores) == 2
@@ -294,8 +294,38 @@ def test_eliminar_actuador_inexistente_devuelve_error(contexto, id_zona, id_actu
 def test_asignar_responsable_guarda_usuario_valido(contexto):
     controlador, repo_zonas, *_ = contexto
 
-    assert controlador.asignar_responsable("Z3", "carpa") is None
-    assert RepositorioZonas(repo_zonas.ruta).buscar("Z3").responsable == "carpa"
+    assert controlador.editar_zona("Z3", "Exterior", "exterior", None) is None
+    assert controlador.asignar_responsable("Z3", "logistica") is None
+    assert RepositorioZonas(repo_zonas.ruta).buscar("Z3").responsable == "logistica"
+
+
+@pytest.mark.parametrize(
+    ("id_zona", "tipo", "usuario", "error"),
+    [
+        ("Z2", "zona_tecnica", "carpa", "Un responsable de carpa solo puede tener carpas"),
+        ("Z3", "exterior", "carpa", "Un responsable de carpa solo puede tener carpas"),
+        ("Z1", "carpa", "logistica", "Un técnico de logística solo puede tener la zona técnica o el exterior"),
+    ],
+)
+def test_rol_incompatible_no_se_puede_guardar(contexto, id_zona, tipo, usuario, error):
+    controlador, repo_zonas, *_ = contexto
+    original = repo_zonas.ruta.read_bytes()
+
+    assert controlador.crear_zona("Nueva", tipo, usuario) == error
+    assert controlador.editar_zona(id_zona, "Editada", tipo, usuario) == error
+    assert controlador.asignar_responsable(id_zona, usuario) == error
+    assert repo_zonas.ruta.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ("tipo", "usuario"),
+    [("carpa", "carpa"), ("zona_tecnica", "logistica"), ("exterior", "logistica")],
+)
+def test_crear_zona_acepta_responsable_compatible(contexto, tipo, usuario):
+    controlador, repo_zonas, *_ = contexto
+
+    assert controlador.crear_zona("Nueva", tipo, usuario) is None
+    assert RepositorioZonas(repo_zonas.ruta).buscar("Z4").responsable == usuario
 
 
 @pytest.mark.parametrize(

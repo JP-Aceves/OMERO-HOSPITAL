@@ -21,6 +21,7 @@ class ZonasController:
 
     def listar(self, usuario: Usuario) -> ListaEnlazada:
         """Jefe de sanidad: todas. Responsable de carpa y técnico: solo las suyas."""
+        self.repo_zonas.recargar()
         if usuario.ROL == JefeSanidad.ROL:
             return self.repo_zonas.listar()
         if usuario.ROL in (ResponsableCarpa.ROL, TecnicoLogistica.ROL):
@@ -35,40 +36,43 @@ class ZonasController:
             return "Selecciona un tipo de zona válido"
 
         responsable = self._normalizar_responsable(responsable)
-        error = self._validar_responsable(responsable)
-        if error:
-            return error
-
-        zona = Zona(self.repo_zonas.siguiente_id("Z"), nombre, tipo, responsable)
-        try:
-            self.repo_zonas.anadir(zona)
-        except ValueError:
-            return "No se pudo crear la zona porque su identificador ya existe"
+        with self.repo_usuarios.bloqueo:
+            error = self._validar_responsable(responsable, tipo)
+            if error:
+                return error
+            self.repo_zonas.recargar()
+            zona = Zona(self.repo_zonas.siguiente_id("Z"), nombre, tipo, responsable)
+            try:
+                self.repo_zonas.anadir(zona)
+            except ValueError:
+                return "No se pudo crear la zona porque su identificador ya existe"
         return None
 
     def editar_zona(self, id_zona: str, nombre: str, tipo: str, responsable: str | None) -> str | None:
-        zona = self.repo_zonas.buscar(id_zona)
-        if zona is None:
-            return "La zona no existe"
+        with self.repo_usuarios.bloqueo:
+            self.repo_zonas.recargar()
+            zona = self.repo_zonas.buscar(id_zona)
+            if zona is None:
+                return "La zona no existe"
 
-        nombre = (nombre or "").strip()
-        if not nombre:
-            return "El nombre de la zona es obligatorio"
-        if tipo not in Zona.TIPOS:
-            return "Selecciona un tipo de zona válido"
+            nombre = (nombre or "").strip()
+            if not nombre:
+                return "El nombre de la zona es obligatorio"
+            if tipo not in Zona.TIPOS:
+                return "Selecciona un tipo de zona válido"
 
-        responsable = self._normalizar_responsable(responsable)
-        error = self._validar_responsable(responsable)
-        if error:
-            return error
+            responsable = self._normalizar_responsable(responsable)
+            error = self._validar_responsable(responsable, tipo)
+            if error:
+                return error
 
-        zona.nombre = nombre
-        zona.tipo = tipo
-        zona.responsable = responsable
-        try:
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
-        except ValueError:
-            return "La zona no existe"
+            zona.nombre = nombre
+            zona.tipo = tipo
+            zona.responsable = responsable
+            try:
+                self.repo_zonas.actualizar(zona, conservar_estados=True)
+            except ValueError:
+                return "La zona no existe"
         return None
 
     def eliminar_zona(self, id_zona: str) -> str | None:
@@ -107,7 +111,7 @@ class ZonasController:
 
         try:
             zona.anadir_sensor(sensor)
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
+            self.repo_zonas.actualizar(zona, conservar_estados=True, conservar_datos_zona=True)
         except ValueError:
             return "No se pudo añadir el sensor porque su identificador ya existe"
         return None
@@ -137,7 +141,7 @@ class ZonasController:
         sensor.umbral_aviso = aviso
         sensor.umbral_critico = critico
         try:
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
+            self.repo_zonas.actualizar(zona, conservar_estados=True, conservar_datos_zona=True)
         except ValueError:
             return "La zona no existe"
         return None
@@ -149,7 +153,7 @@ class ZonasController:
         if not zona.eliminar_sensor(id_sensor):
             return "El sensor no existe en esa zona"
         try:
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
+            self.repo_zonas.actualizar(zona, conservar_estados=True, conservar_datos_zona=True)
         except ValueError:
             return "La zona no existe"
         return None
@@ -167,7 +171,7 @@ class ZonasController:
         actuador = Actuador(self.repo_zonas.siguiente_id("A"), nombre, tipo)
         try:
             zona.anadir_actuador(actuador)
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
+            self.repo_zonas.actualizar(zona, conservar_estados=True, conservar_datos_zona=True)
         except ValueError:
             return "No se pudo añadir el actuador porque su identificador ya existe"
         return None
@@ -179,27 +183,29 @@ class ZonasController:
         if not zona.eliminar_actuador(id_actuador):
             return "El actuador no existe en esa zona"
         try:
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
+            self.repo_zonas.actualizar(zona, conservar_estados=True, conservar_datos_zona=True)
         except ValueError:
             return "La zona no existe"
         return None
 
     def asignar_responsable(self, id_zona: str, usuario: str) -> str | None:
-        zona = self.repo_zonas.buscar(id_zona)
-        if zona is None:
-            return "La zona no existe"
-        nombre_usuario = self._normalizar_responsable(usuario)
-        if nombre_usuario is None:
-            return "Indica un usuario responsable"
-        error = self._validar_responsable(nombre_usuario)
-        if error:
-            return error
+        with self.repo_usuarios.bloqueo:
+            self.repo_zonas.recargar()
+            zona = self.repo_zonas.buscar(id_zona)
+            if zona is None:
+                return "La zona no existe"
+            nombre_usuario = self._normalizar_responsable(usuario)
+            if nombre_usuario is None:
+                return "Indica un usuario responsable"
+            error = self._validar_responsable(nombre_usuario, zona.tipo)
+            if error:
+                return error
 
-        zona.responsable = nombre_usuario
-        try:
-            self.repo_zonas.actualizar(zona, conservar_estados=True)
-        except ValueError:
-            return "La zona no existe"
+            zona.responsable = nombre_usuario
+            try:
+                self.repo_zonas.actualizar(zona, conservar_estados=True)
+            except ValueError:
+                return "La zona no existe"
         return None
 
     def responsables_disponibles(self) -> ListaEnlazada:
@@ -217,7 +223,7 @@ class ZonasController:
         usuario = usuario.strip()
         return usuario or None
 
-    def _validar_responsable(self, nombre_usuario: str | None) -> str | None:
+    def _validar_responsable(self, nombre_usuario: str | None, tipo: str) -> str | None:
         if nombre_usuario is None:
             return None
         cuenta = self.repo_usuarios.buscar_por_usuario(nombre_usuario)
@@ -225,6 +231,10 @@ class ZonasController:
             return "El usuario responsable no existe"
         if cuenta.ROL not in (ResponsableCarpa.ROL, TecnicoLogistica.ROL):
             return "Solo se puede asignar a responsables de carpa o técnicos de logística"
+        if cuenta.ROL == ResponsableCarpa.ROL and tipo != "carpa":
+            return "Un responsable de carpa solo puede tener carpas"
+        if cuenta.ROL == TecnicoLogistica.ROL and tipo not in ("zona_tecnica", "exterior"):
+            return "Un técnico de logística solo puede tener la zona técnica o el exterior"
         return None
 
     @staticmethod

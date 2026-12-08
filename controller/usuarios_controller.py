@@ -1,16 +1,22 @@
 """Gestión de usuarios para el administrador. Responsable: Medina (OME-57)."""
-from threading import RLock
 
 from model.lista_enlazada import ListaEnlazada
 from model.usuario import Administrador, Usuario, crear_usuario
 from persistence.repositorio_json import RepositorioJSON
+from persistence.repositorio_zonas import RepositorioZonas
 
 
 class UsuariosController:
 
-    def __init__(self, repositorio: RepositorioJSON) -> None:
+    def __init__(
+        self, repositorio: RepositorioJSON, repo_zonas: RepositorioZonas | None = None,
+    ) -> None:
         self.repositorio = repositorio
-        self._operaciones = RLock()
+        self.repo_zonas = (
+            repo_zonas if repo_zonas is not None
+            else RepositorioZonas(repositorio.ruta.with_name("zonas.json"))
+        )
+        self._operaciones = repositorio.bloqueo
 
     def listar(self) -> ListaEnlazada:
         with self._operaciones:
@@ -39,9 +45,12 @@ class UsuariosController:
             return "Debe quedar al menos un administrador"
 
         try:
-            self.repositorio.actualizar(nueva_cuenta)
+            with self.repo_zonas.liberar_responsable(usuario):
+                self.repositorio.actualizar(nueva_cuenta)
         except ValueError:
             return "El usuario no existe"
+        except OSError:
+            return "No se pudo guardar el cambio de rol"
         return None
 
     def eliminar(self, usuario: str, actual: Usuario) -> str | None:
@@ -65,8 +74,14 @@ class UsuariosController:
             return "El usuario no existe"
         if cuenta.ROL == Administrador.ROL and not self._hay_otro_administrador(usuario):
             return "Debe quedar al menos un administrador"
-        if not self.repositorio.eliminar(usuario):
+        try:
+            with self.repo_zonas.liberar_responsable(usuario):
+                if not self.repositorio.eliminar(usuario):
+                    raise ValueError("El usuario no existe")
+        except ValueError:
             return "El usuario no existe"
+        except OSError:
+            return "No se pudo eliminar el usuario"
         return None
 
     # ---------- Sprint 3 · cuentas pendientes (OME-61, Mariana) ----------
