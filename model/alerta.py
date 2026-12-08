@@ -30,3 +30,15 @@ class Alerta:
             "nivel": self.nivel,
             "fecha_hora": self.fecha_hora,
         }
+
+    @staticmethod
+    def desde_dict(datos: dict) -> "Alerta":
+        return Alerta(
+            zona=datos["zona"],
+            sensor=datos["sensor"],
+            tipo=datos["tipo"],
+            valor=datos["valor"],
+            unidad=datos["unidad"],
+            nivel=datos["nivel"],
+            fecha_hora=datos["fecha_hora"],
+        )

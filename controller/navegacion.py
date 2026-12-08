@@ -10,9 +10,11 @@ MENU_POR_ROL es configuración fija, no datos de la app: por eso puede ser dict 
 MENU_POR_ROL: dict[str, list[tuple[str, str]]] = {
     "administrador": [("Usuarios", "/usuarios")],
     "jefe_sanidad": [("Estado global", "/inicio"), ("Mapa", "/mapa"), ("Zonas y sensores", "/zonas"),
-                     ("Histórico", "/historico")],
-    "responsable_carpa": [("Mi carpa", "/inicio"), ("Mapa", "/mapa"), ("Histórico", "/historico")],
-    "tecnico_logistica": [("Recursos", "/inicio"), ("Mapa", "/mapa"), ("Histórico", "/historico")],
+                     ("Histórico", "/historico"), ("Historial de alertas", "/historial-alertas")],
+    "responsable_carpa": [("Mi carpa", "/inicio"), ("Mapa", "/mapa"), ("Histórico", "/historico"),
+                          ("Historial de alertas", "/historial-alertas")],
+    "tecnico_logistica": [("Recursos", "/inicio"), ("Mapa", "/mapa"), ("Histórico", "/historico"),
+                          ("Historial de alertas", "/historial-alertas")],
     "pendiente": [("Cuenta pendiente", "/pendiente")],
 }
 
