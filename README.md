@@ -19,6 +19,7 @@ Proyecto integrador de **Proyecto de Informática I y II**, Grado en Ingeniería
 - Lecturas de sensores por zona (carpa, zona técnica, exterior).
 - Alertas por umbrales con semáforo verde / amarillo / rojo.
 - Histórico de lecturas y gráficas de evolución.
+- Mapa del campamento en 3D: cada zona con el color de su estado y su información al pulsarla.
 - Predicción por regresión lineal (tiempo restante hasta vaciar el depósito).
 - Control del ventilador y de los indicadores LED.
 - Interfaz responsive.
@@ -152,6 +153,8 @@ a = (Σy − b · Σt) / n                            nivel que marca la recta e
 ```
 
 El depósito llega a 0 % cuando `a + b · t = 0`, es decir, a los `t = −a / b` minutos de la primera lectura. Ejemplo: 100, 98, 96, 94 y 92 % cada 10 minutos dan `a = 100` y `b = −0,2`, así que se vacía a los 500 minutos. Solo se usan las lecturas desde el último rellenado (una subida de más de 10 puntos entre dos lecturas seguidas): con el histórico entero la gráfica es un diente de sierra y la pendiente sale mucho más pequeña de lo real (con 200 rondas y `--semilla 1`, 0,034 % por minuto con todo el histórico frente a 0,251 % por minuto en el último tramo). Devuelve `None` si en ese tramo hay menos de 5 lecturas o si el nivel no baja (`b ≥ 0`).
+
+**Mapa del campamento (OME-82).** La pantalla «Mapa» dibuja el campamento en perspectiva isométrica: carpas, zona técnica y exterior, cada zona con el color de su estado. Se puede girar, acercar y desplazar, y al pulsar una zona salen sus sensores y actuadores. Cada rol ve el plano entero pero solo el estado y el detalle de sus zonas; el resto sale en gris. El jefe de sanidad puede pulsar «Editar distribución» y arrastrar las zonas: la posición se guarda en `zonas.json` como `"x"` e `"y"` (de 0 a 100). Una zona sin posición ocupa el sitio previsto para su tipo. El dibujo lo calcula `view/mapa_isometrico.py` (geometría sin Flet, con sus pruebas) y `view/mapa_view.py` lo pinta en un `Canvas`; los datos y los permisos salen de `controller/mapa_controller.py`.
 
 ## Umbrales (fuente: tabla "Umbrales iniciales por sensor" del documento del proyecto)
 

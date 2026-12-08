@@ -19,6 +19,7 @@ from controller.dashboard_controller import DashboardController
 from controller.historico_controller import HistoricoController
 from controller.historial_alertas_controller import HistorialAlertasController
 from controller.login_controller import LoginController
+from controller.mapa_controller import MapaController
 from controller.registro_controller import RegistroController
 from controller.tecnico_controller import TecnicoController
 from controller.usuarios_controller import UsuariosController
@@ -35,6 +36,7 @@ from view.historico_view import HistoricoView
 from view.historial_alertas_view import HistorialAlertasView
 from view.inicio_view import InicioView
 from view.login_view import LoginView
+from view.mapa_view import MapaView
 from view.pendiente_view import PendienteView
 from view.registro_view import RegistroView
 from view.shell_view import ShellView
@@ -122,6 +124,9 @@ def main(page: ft.Page) -> None:
     def contenido_historico(usuario):
         return abrir(HistoricoView(usuario, HistoricoController(RepositorioZonas(), lecturas)))
 
+    def contenido_mapa(usuario):  # OME-82
+        return abrir(MapaView(usuario, MapaController(lector, ActuadoresController(zonas_lector))))
+
     def contenido_historial_alertas(usuario):
         controlador = HistorialAlertasController(RepositorioZonas(), lector.repo_alertas)
         return abrir(HistorialAlertasView(usuario, controlador))
@@ -132,6 +137,7 @@ def main(page: ft.Page) -> None:
         "/usuarios": (contenido_usuarios, "OME-57"),
         "/pendiente": (contenido_pendiente, "OME-61"),
         "/historico": (contenido_historico, "OME-70"),
+        "/mapa": (contenido_mapa, "OME-82"),
         "/historial-alertas": (contenido_historial_alertas, "OME-75"),
     }
 

@@ -136,3 +136,31 @@ def test_lectura_respeta_el_formato_del_esp32():
 
     assert isinstance(lectura, Lectura)
     assert lectura.to_dict() == datos
+
+
+# ---------- posición en el mapa (OME-82) ----------
+
+def test_una_zona_sin_colocar_no_guarda_posicion():
+    zona = Zona("Z1", "Carpa", "carpa")
+
+    assert zona.x is None and zona.y is None
+    assert "x" not in zona.to_dict() and "y" not in zona.to_dict()
+
+
+def test_la_posicion_en_el_mapa_se_guarda_y_se_recupera():
+    zona = Zona("Z1", "Carpa", "carpa", "carpa")
+    zona.colocar(24, 52.5)
+
+    datos = zona.to_dict()
+    assert (datos["x"], datos["y"]) == (24.0, 52.5)
+    reconstruida = crear_zona(json.loads(json.dumps(datos)))
+    assert (reconstruida.x, reconstruida.y) == (24.0, 52.5)
+
+
+@pytest.mark.parametrize("x, y", [(-1, 50), (50, 100.5), ("24", 50), (None, 50), (True, 50)])
+def test_colocar_rechaza_una_posicion_fuera_del_campamento(x, y):
+    zona = Zona("Z1", "Carpa", "carpa")
+
+    with pytest.raises(ValueError):
+        zona.colocar(x, y)
+    assert zona.x is None and zona.y is None

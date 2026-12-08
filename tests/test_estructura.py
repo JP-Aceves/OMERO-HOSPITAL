@@ -4,6 +4,7 @@ def test_los_modulos_se_importan():
     import controller.dashboard_controller
     import controller.historico_controller
     import controller.login_controller
+    import controller.mapa_controller
     import controller.navegacion
     import controller.registro_controller
     import controller.tecnico_controller
@@ -29,6 +30,8 @@ def test_los_modulos_se_importan():
     import view.historico_view
     import view.inicio_view
     import view.login_view
+    import view.mapa_isometrico
+    import view.mapa_view
     import view.pendiente_view
     import view.registro_view
     import view.shell_view
