@@ -51,7 +51,7 @@ def _textos(control):
 def controlador(tmp_path, monkeypatch):
     """Z1 (carpa) en aviso, Z2 (zona técnica) crítica por humo y Z3 (exterior) normal."""
     ruta = tmp_path / "zonas.json"
-    copyfile(Path(__file__).resolve().parents[1] / "data" / "zonas.json", ruta)
+    copyfile(Path(__file__).resolve().parent / "datos" / "zonas.json", ruta)
     zonas = RepositorioZonas(ruta)
     lecturas = RepositorioLecturas(tmp_path / "lecturas.json")
     simulador = Simulador(zonas, lecturas, semilla=7)
@@ -303,7 +303,7 @@ def _entrar(nombre):
 def campamento(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
-    copyfile(Path(__file__).resolve().parents[1] / "data" / "zonas.json", tmp_path / "data" / "zonas.json")
+    copyfile(Path(__file__).resolve().parent / "datos" / "zonas.json", tmp_path / "data" / "zonas.json")
     cuentas = RepositorioJSON()
     for rol, nombre in ((JefeSanidad, "jefe"), (ResponsableCarpa, "carpa")):
         sal, codigo = hashear("prueba-ome-82")

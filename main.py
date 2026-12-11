@@ -27,6 +27,7 @@ from controller.zonas_controller import ZonasController
 from persistence.repositorio_json import RepositorioJSON
 from persistence.repositorio_lecturas import RepositorioLecturas
 from persistence.repositorio_zonas import RepositorioZonas
+from service import datos_demo
 from service.simulador import Simulador
 from view import tema
 from view.dashboard_carpa_view import DashboardCarpaView
@@ -232,4 +233,7 @@ def main(page: ft.Page) -> None:
 
 
 if __name__ == "__main__":
+    # OME-77: con el repositorio recién clonado no hay lecturas. Se crea el histórico de
+    # demostración terminando ahora, así la app arranca con datos y con la predicción del depósito.
+    datos_demo.preparar_lecturas()
     ft.app(target=main)

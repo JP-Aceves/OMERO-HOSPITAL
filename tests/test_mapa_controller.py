@@ -23,7 +23,7 @@ TECNICO = TecnicoLogistica("Luis", "logistica", "", "")
 def contexto(tmp_path, monkeypatch):
     """Las tres zonas de data/zonas.json con lecturas fijas: Z1 en aviso, Z2 crítica y Z3 normal."""
     ruta = tmp_path / "zonas.json"
-    copyfile(Path(__file__).resolve().parents[1] / "data" / "zonas.json", ruta)
+    copyfile(Path(__file__).resolve().parent / "datos" / "zonas.json", ruta)
     zonas = RepositorioZonas(ruta)
     lecturas = RepositorioLecturas(tmp_path / "lecturas.json")
     simulador = Simulador(zonas, lecturas, semilla=7)

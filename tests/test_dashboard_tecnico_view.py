@@ -45,7 +45,7 @@ def _boton(control, texto):
 
 @pytest.fixture
 def contexto(tmp_path, monkeypatch):
-    origen = Path(__file__).resolve().parents[1] / "data" / "zonas.json"
+    origen = Path(__file__).resolve().parent / "datos" / "zonas.json"
     ruta_zonas = tmp_path / "zonas.json"
     copyfile(origen, ruta_zonas)
     ruta_lecturas = tmp_path / "lecturas.json"

@@ -25,7 +25,7 @@ def _crear_cuenta(repositorio, nombre, usuario, rol):
 @pytest.fixture
 def contexto(tmp_path):
     ruta_zonas = tmp_path / "zonas.json"
-    datos_zonas = Path(__file__).parents[1] / "data" / "zonas.json"
+    datos_zonas = Path(__file__).parent / "datos" / "zonas.json"
     ruta_zonas.write_text(datos_zonas.read_text(encoding="utf-8"), encoding="utf-8")
     repo_zonas = RepositorioZonas(ruta_zonas)
     repo_usuarios = RepositorioJSON(tmp_path / "usuarios.json")
