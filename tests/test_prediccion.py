@@ -11,7 +11,7 @@ from persistence.repositorio_zonas import RepositorioZonas
 from service.prediccion import MINIMO_LECTURAS, predecir_vaciado, recta, ultimo_tramo
 from service.simulador import Simulador
 
-ZONAS_DE_PRUEBA = Path(__file__).resolve().parent.parent / "data" / "zonas.json"
+ZONAS_DE_PRUEBA = Path(__file__).resolve().parent / "datos" / "zonas.json"
 INICIO = datetime(2026, 11, 24, 10, 0)
 
 

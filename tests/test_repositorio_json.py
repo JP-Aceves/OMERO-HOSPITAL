@@ -120,7 +120,7 @@ def test_anadir_un_usuario_repetido_lanza_value_error(tmp_path):
 
 
 def test_los_usuarios_de_prueba_son_uno_por_rol():
-    ruta = Path(__file__).resolve().parent.parent / "data" / "usuarios.json"
+    ruta = Path(__file__).resolve().parent / "datos" / "usuarios.json"
     repositorio = RepositorioJSON(ruta)
 
     jefe = repositorio.buscar_por_usuario("jefe")
