@@ -169,11 +169,9 @@ class DashboardController:
             if ve_todas or zona.responsable == usuario.usuario:
                 ids_permitidos.insertar(zona.id)
             for sensor in zona.sensores:
-                ultima = None
-                for lectura in repositorio.de_sensor(sensor.id):
-                    if lectura.zona == zona.id and lectura.tipo == sensor.TIPO:
-                        ultima = lectura
-                if ultima is not None:
+                # OME-78: la última lectura de cada sensor ya está en memoria.
+                ultima = repositorio.ultima(sensor.id)
+                if ultima is not None and ultima.zona == zona.id and ultima.tipo == sensor.TIPO:
                     lecturas.insertar(ultima)
 
         activas = alertas_de_zonas(alertas_de_ronda(zonas, lecturas), ids_permitidos)

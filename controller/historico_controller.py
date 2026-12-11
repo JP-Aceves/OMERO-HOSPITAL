@@ -87,11 +87,9 @@ class HistoricoController:
             return "La fecha «Desde» no puede ser posterior a «Hasta»"
 
         lecturas = ListaEnlazada()
-        for lectura in self.repo_lecturas.de_sensor(sensor.id):
-            if lectura.zona != zona.id:
-                continue
-            momento = datetime.fromisoformat(lectura.fecha_hora)
-            if (inicio is None or momento >= inicio) and (fin is None or momento <= fin):
+        # OME-78: entre() salta con búsqueda binaria a las lecturas del periodo.
+        for lectura in self.repo_lecturas.entre(sensor.id, inicio, fin):
+            if lectura.zona == zona.id:
                 lecturas.insertar(lectura)
 
         total, suma, maximo, minimo = 0, 0.0, None, None
@@ -220,11 +218,9 @@ class HistoricoController:
     def _resumen_sensor(self, zona, sensor, inicio, fin) -> dict:
         """Estadísticas de un sensor en el periodo, para la vista global."""
         lecturas = ListaEnlazada()
-        for lectura in self.repo_lecturas.de_sensor(sensor.id):
-            if lectura.zona != zona.id:
-                continue
-            momento = datetime.fromisoformat(lectura.fecha_hora)
-            if (inicio is None or momento >= inicio) and (fin is None or momento <= fin):
+        # OME-78: entre() salta con búsqueda binaria a las lecturas del periodo.
+        for lectura in self.repo_lecturas.entre(sensor.id, inicio, fin):
+            if lectura.zona == zona.id:
                 lecturas.insertar(lectura)
 
         estados = {NORMAL: 0, AVISO: 0, CRITICO: 0}
