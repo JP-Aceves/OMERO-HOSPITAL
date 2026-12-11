@@ -26,5 +26,40 @@
     "rol": "administrador",
     "sal": "18e2a3089a219987cf73c71a5b8dbcf8",
     "hash": "23c63a8f442b6b6bc7d4817b2493099c2f4ed5ef42a0d52354cc8ac8bc5e9551"
+  },
+  {
+    "nombre": "Laura Ortega",
+    "usuario": "carpa2",
+    "rol": "responsable_carpa",
+    "sal": "588c1c141feba8311b4f2da7aa6f94f6",
+    "hash": "0b4d180206244ce0c8add585d525ece855de2f0c522a4546747122c068d117bf"
+  },
+  {
+    "nombre": "Pablo Ruiz",
+    "usuario": "carpa3",
+    "rol": "responsable_carpa",
+    "sal": "ae9ab713b51508244eb0febd22381775",
+    "hash": "4f694b2c1dcaa698636ffca456c5280d96a6ea1c87c6aa09a5fd399d18347d5d"
+  },
+  {
+    "nombre": "Sergio Navarro",
+    "usuario": "logistica2",
+    "rol": "tecnico_logistica",
+    "sal": "86d9c39257d35e09d62bb867473d0459",
+    "hash": "fa0854d76efb62c6275acb950850762e2538ee9ab79d8bbd29bb511609453a3b"
+  },
+  {
+    "nombre": "Nuria Campos",
+    "usuario": "pendiente1",
+    "rol": "pendiente",
+    "sal": "67d79660f866a99199f9c231a3b6232e",
+    "hash": "3451111b8eea9df21ac2badfe3a4c7c9c592f8971cc4d45f93ad0785491265bb"
+  },
+  {
+    "nombre": "Diego Martín",
+    "usuario": "pendiente2",
+    "rol": "pendiente",
+    "sal": "a8327172b20b2bfeebb92ae1e9abf0ce",
+    "hash": "f277b264f95e893570b998f986a572eb31e7edd278d7aece7a92e718f66d7a83"
   }
 ]

@@ -77,7 +77,26 @@ python main.py
 
 La primera vez que se ejecuta, Flet descarga su aplicación de escritorio y tarda un poco.
 
-Tests: `pytest`
+Tests: `pytest`. Las pruebas usan sus propios datos fijos en `tests/datos/`, no los de `data/`.
+
+### Datos de demostración (OME-77)
+
+La app trae datos ficticios de varios usuarios en varias situaciones. La contraseña de todos es `omero123`.
+
+| Usuario | Rol | Qué ve al entrar |
+|---|---|---|
+| `jefe` | Jefe de sanidad | Las cinco zonas |
+| `carpa` | Responsable de carpa | Z1 Carpa de hospitalización, todo normal |
+| `carpa2` | Responsable de carpa | Z4 Carpa de triaje, temperatura en aviso |
+| `carpa3` | Responsable de carpa | Z5 Carpa de aislamiento, calidad del aire en crítico y ventilador encendido |
+| `logistica` | Técnico de logística | Z2 Zona técnica, humo en crítico con los LEDs de evacuación encendidos y depósito en aviso con su predicción |
+| `logistica2` | Técnico de logística | Z3 Exterior del campamento, viento en aviso |
+| `admin` | Administrador | Gestión de usuarios y las dos cuentas pendientes |
+| `pendiente1`, `pendiente2` | Cuenta pendiente | La pantalla "Cuenta pendiente" |
+
+`data/usuarios.json` y `data/zonas.json` están en el repositorio. Las lecturas y el historial de alertas no se suben a Git: si falta `data/lecturas.json`, `python main.py` crea tres días de histórico (una ronda cada 10 minutos) que terminan en ese momento. Así la predicción del depósito funciona desde el primer momento. El histórico incluye una ola de calor en el triaje, humo en la zona técnica, un corte de luz en la carpa de hospitalización, ráfagas de viento y aire cargado en la carpa de aislamiento, y el depósito se vacía y se rellena varias veces.
+
+Para volver a empezar: `python -m service.datos_demo` rehace zonas, lecturas y alertas y añade los usuarios de demo que falten (los que ya existen no se tocan). Con `--solo-lecturas` solo rehace lecturas y alertas; `--dias` y `--semilla` cambian el histórico. Lo genera `service/datos_demo.py` con el simulador de OME-33 y las situaciones de `EPISODIOS` y `FINAL`.
 
 ## Estructura
 
