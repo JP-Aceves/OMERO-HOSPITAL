@@ -17,7 +17,7 @@ class RegistroView:
     def construir(self) -> ft.View:
         nombre = tema.campo_texto(
             "Nombre",
-             key="test:registro_nombre",
+            key="test:registro_nombre",
             autofocus=True,
         )
 
@@ -86,7 +86,7 @@ class RegistroView:
             spacing=12,
             run_spacing=12,
         )
-        
+
         tarjeta = ft.Container(
             padding=20, bgcolor=tema.TARJETA,
             border=ft.border.all(1, "#DFE6EE"), border_radius=16,
