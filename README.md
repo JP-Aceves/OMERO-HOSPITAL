@@ -177,6 +177,18 @@ El depósito llega a 0 % cuando `a + b · t = 0`, es decir, a los `t = −a / b`
 
 **Mapa del campamento (OME-82).** La pantalla «Mapa» dibuja el campamento en perspectiva isométrica: carpas, zona técnica y exterior, cada zona con el color de su estado. Se puede girar, acercar y desplazar, y al pulsar una zona salen sus sensores y actuadores. Cada rol ve el plano entero pero solo el estado y el detalle de sus zonas; el resto sale en gris. El jefe de sanidad puede pulsar «Editar distribución» y arrastrar las zonas: la posición se guarda en `zonas.json` como `"x"` e `"y"` (de 0 a 100). Una zona sin posición ocupa el sitio previsto para su tipo. El dibujo lo calcula `view/mapa_isometrico.py` (geometría sin Flet, con sus pruebas) y `view/mapa_view.py` lo pinta en un `Canvas`; los datos y los permisos salen de `controller/mapa_controller.py`.
 
+**Consultas de lecturas (OME-78).** Antes, `ultima()` y `de_sensor()` recorrían todas las lecturas en cada llamada, y el histórico filtraba las fechas una a una. Ahora `RepositorioLecturas` guarda en memoria, al cargar y al añadir, la última lectura de cada sensor y las lecturas de cada sensor por separado. Además, `entre(sensor, desde, hasta)` busca el periodo con búsqueda binaria sobre las lecturas del sensor, que van ordenadas por fecha (el simulador siempre añade las más nuevas al final). Para la búsqueda binaria hace falta ir directo a la posición del medio, así que cada sensor tiene un índice ordenado; los datos siguen en `ListaEnlazada`. El histórico (OME-70) usa `entre()` y las alertas (OME-60) usan `ultima()`.
+
+Medición con `python -m service.medir_consultas` (media de 200 llamadas, en el entorno de pruebas; en otro ordenador cambian los milisegundos, no la proporción):
+
+| Consulta | 6.480 lecturas (3 días), antes | Después | 64.800 lecturas (30 días), antes | Después |
+|---|---|---|---|---|
+| `ultima(S6)` | 0,334 ms | 0,0001 ms | 3,299 ms | 0,0001 ms |
+| `de_sensor(S6)` | 0,410 ms | 0,0002 ms | 4,415 ms | 0,0002 ms |
+| `entre(S6, última hora)` | 0,492 ms | 0,0046 ms | 5,236 ms | 0,0053 ms |
+
+Antes el tiempo crecía con el número de lecturas (10 veces más lecturas, 10 veces más lento); ahora `ultima()` y `de_sensor()` tardan lo mismo con cualquier cantidad y `entre()` solo depende de cuántas lecturas caen en el periodo. Lo que sigue costando es que `anadir()` reescribe el fichero entero en cada ronda.
+
 ## Umbrales (fuente: tabla "Umbrales iniciales por sensor" del documento del proyecto)
 
 | `tipo` | Sensor | Unidad | Aviso | Crítico | Malo si | Rango simulado |
