@@ -60,7 +60,7 @@ class PendienteView:
 
         return ft.Container(
             content=tarjeta,
-            alignment=ft.Alignment.CENTER,
+            alignment=ft.alignment.center,
             expand=True,
             padding=20,
         )
