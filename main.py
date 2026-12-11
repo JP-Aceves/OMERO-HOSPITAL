@@ -164,7 +164,9 @@ def main(page: ft.Page) -> None:
         # OME-61: la cuenta nace sin rol, como pendiente, hasta que el administrador le asigna uno
         error = registro.registrar_pendiente(nombre, usuario, contrasena, repetir)
         if error is None:
-            page.go("/login")
+            # OME-72: entra directamente a su pantalla de cuenta pendiente
+            sesion["usuario"] = login.login(usuario, contrasena)
+            page.go("/pendiente")
         return error
 
     def cerrar_sesion():
