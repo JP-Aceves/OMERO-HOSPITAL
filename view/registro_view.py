@@ -15,32 +15,37 @@ class RegistroView:
         self.al_volver = al_volver
 
     def construir(self) -> ft.View:
-        estilo_campo = {
-            "border_radius": 8,
-            "border_color": tema.BORDE,
-            "focused_border_color": tema.PRIMARIO,
-            "color": tema.TEXTO,
-            "label_style": ft.TextStyle(color=tema.TEXTO_SUAVE),
-            "text_size": 14,
-            "filled": True,
-            "fill_color": tema.TARJETA,
-        }
-        nombre = ft.TextField(
-            key="test:registro_nombre", label="Nombre", autofocus=True, **estilo_campo
+        nombre = tema.campo_texto(
+            "Nombre",
+            key="test:registro_nombre",
+            autofocus=True,
         )
-        usuario = ft.TextField(
-            key="test:registro_usuario", label="Usuario", autocorrect=False,
-            enable_suggestions=False, **estilo_campo,
+
+        usuario = tema.campo_texto(
+            "Usuario",
+            key="test:registro_usuario",
+            autocorrect=False,
+            enable_suggestions=False,
         )
-        contrasena = ft.TextField(
-            key="test:registro_contrasena", label="Contraseña", password=True,
-            can_reveal_password=True, autocorrect=False, enable_suggestions=False,
-            col={"xs": 12, "sm": 6}, **estilo_campo,
+
+        contrasena = tema.campo_texto(
+            "Contraseña",
+            key="test:registro_contrasena",
+            password=True,
+            can_reveal_password=True,
+            autocorrect=False,
+            enable_suggestions=False,
+            col={"xs": 12, "sm": 6},
         )
-        repetir = ft.TextField(
-            key="test:registro_repetir", label="Repetir contraseña", password=True,
-            can_reveal_password=True, autocorrect=False, enable_suggestions=False,
-            col={"xs": 12, "sm": 6}, **estilo_campo,
+
+        repetir = tema.campo_texto(
+            "Repetir contraseña",
+            key="test:registro_repetir",
+            password=True,
+            can_reveal_password=True,
+            autocorrect=False,
+            enable_suggestions=False,
+            col={"xs": 12, "sm": 6},
         )
 
         mensaje_error = ft.Text(
@@ -62,29 +67,29 @@ class RegistroView:
         repetir.on_submit = registrar
         botones = ft.ResponsiveRow(
             [
-                ft.OutlinedButton(
-                    "Volver al login", key="test:registro_volver",
-                    on_click=lambda _: self.al_volver(), height=44, expand=True,
+                tema.boton_secundario(
+                    "Volver al login",
+                    lambda _: self.al_volver(),
+                    key="test:registro_volver",
+                    height=48,
+                    expand=True,
                     col={"xs": 12, "sm": 6},
-                    style=ft.ButtonStyle(
-                    color=tema.PRIMARIO, side=ft.BorderSide(1, tema.PRIMARIO),
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                    ),
                 ),
-                ft.ElevatedButton(
-                    "Registrarme", key="test:registro_enviar", on_click=registrar,
-                    height=44, expand=True, col={"xs": 12, "sm": 6},
-                    style=ft.ButtonStyle(
-                        color=tema.TARJETA, bgcolor=tema.PRIMARIO, elevation=0,
-                        shape=ft.RoundedRectangleBorder(radius=8),
-                    ),
+                tema.boton_primario(
+                    "Registrarme",
+                    registrar,
+                    key="test:registro_enviar",
+                    expand=True,
+                    col={"xs": 12, "sm": 6},
                 ),
             ],
-            spacing=12, run_spacing=12,
+            spacing=12,
+            run_spacing=12,
         )
+
         tarjeta = ft.Container(
             padding=20, bgcolor=tema.TARJETA,
-            border=ft.border.all(1, "#DFE6EE"), border_radius=16,
+            border=ft.border.all(1, tema.BORDE_SUAVE), border_radius=16,
             content=ft.Column(
                 [
                     ft.Row(

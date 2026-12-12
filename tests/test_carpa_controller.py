@@ -14,7 +14,7 @@ from service.simulador import Simulador
 
 @pytest.fixture
 def contexto(tmp_path):
-    origen = Path(__file__).resolve().parents[1] / "data" / "zonas.json"
+    origen = Path(__file__).resolve().parent / "datos" / "zonas.json"
     ruta_zonas = tmp_path / "zonas.json"
     copyfile(origen, ruta_zonas)
     zonas = RepositorioZonas(ruta_zonas)

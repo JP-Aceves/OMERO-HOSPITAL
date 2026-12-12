@@ -5,6 +5,7 @@ from controller.actuadores_controller import ActuadoresController
 from model.lectura import Lectura
 from model.lista_enlazada import ListaEnlazada
 from model.usuario import Usuario
+from persistence.repositorio_alertas import RepositorioAlertas
 from persistence.repositorio_lecturas import RepositorioLecturas
 from persistence.repositorio_zonas import RepositorioZonas
 from service.alertas import alertas_de_ronda, alertas_de_zonas
@@ -19,15 +20,21 @@ class DashboardController:
         repo_zonas: RepositorioZonas,
         repo_lecturas: RepositorioLecturas,
         simulador: Simulador,
+        repo_alertas: RepositorioAlertas | None = None,
     ) -> None:
         self.repo_zonas = repo_zonas
         self.repo_lecturas = repo_lecturas
         self.simulador = simulador
+        if repo_alertas is None:
+            repo_alertas = RepositorioAlertas(repo_lecturas.ruta.with_name("alertas.json"))
+        self.repo_alertas = repo_alertas
+        self._alertas_pendientes: ListaEnlazada | None = None
         self._ultima_ronda = ListaEnlazada()
         self.ultima_actualizacion: datetime | None = None
 
     def inicializar(self) -> None:
         """Sincroniza los semáforos y genera la primera ronda si faltan lecturas."""
+        self._finalizar_ronda_pendiente()
         hay_sensores = False
         for zona in self.repo_zonas.listar():
             for sensor in zona.sensores:
@@ -103,6 +110,7 @@ class DashboardController:
 
     def actualizar(self) -> None:
         """Pide una ronda nueva al simulador."""
+        self._finalizar_ronda_pendiente()
         # OME-64 (HU-09): antes de cada lectura se releen las zonas, así un umbral
         # cambiado en "Zonas y sensores" se aplica en la siguiente lectura.
         self.repo_zonas.recargar()
@@ -110,9 +118,17 @@ class DashboardController:
             self.simulador.repo_zonas.recargar()
         # El simulador ya guarda la ronda y puede usar otro repositorio en memoria.
         self._ultima_ronda = self.simulador.generar_ronda()
-        self._sincronizar_semaforos()
         alertas = alertas_de_ronda(self.repo_zonas.listar(), self._ultima_ronda)
-        ActuadoresController(self.repo_zonas).aplicar_alertas(alertas)
+        self._alertas_pendientes = alertas
+        self._finalizar_ronda_pendiente()
+
+    def _finalizar_ronda_pendiente(self) -> None:
+        """Completa el historial y los actuadores antes de permitir otra ronda."""
+        if self._alertas_pendientes is not None:
+            self.repo_alertas.anadir(self._alertas_pendientes)
+            self._sincronizar_semaforos()
+            ActuadoresController(self.repo_zonas).aplicar_alertas(self._alertas_pendientes)
+            self._alertas_pendientes = None
 
     def _sincronizar_semaforos(self) -> None:
         def sincronizar(zonas: ListaEnlazada) -> bool:
@@ -153,11 +169,9 @@ class DashboardController:
             if ve_todas or zona.responsable == usuario.usuario:
                 ids_permitidos.insertar(zona.id)
             for sensor in zona.sensores:
-                ultima = None
-                for lectura in repositorio.de_sensor(sensor.id):
-                    if lectura.zona == zona.id and lectura.tipo == sensor.TIPO:
-                        ultima = lectura
-                if ultima is not None:
+                # OME-78: la última lectura de cada sensor ya está en memoria.
+                ultima = repositorio.ultima(sensor.id)
+                if ultima is not None and ultima.zona == zona.id and ultima.tipo == sensor.TIPO:
                     lecturas.insertar(ultima)
 
         activas = alertas_de_zonas(alertas_de_ronda(zonas, lecturas), ids_permitidos)
