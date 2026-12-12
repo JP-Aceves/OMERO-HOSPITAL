@@ -3,16 +3,18 @@
 El "/inicio" de cada rol es su dashboard: jefe (OME-40), responsable de carpa
 (OME-62) y técnico de logística (OME-63). Una cuenta pendiente (OME-61) solo
 ve "/pendiente" hasta que el administrador le asigna un rol. "/historico"
-(OME-70) lo ven los tres roles operativos, cada uno con sus zonas.
+(OME-70) y "/mapa" (OME-82) los ven los tres roles operativos, cada uno con sus zonas.
 MENU_POR_ROL es configuración fija, no datos de la app: por eso puede ser dict y list.
 """
 
 MENU_POR_ROL: dict[str, list[tuple[str, str]]] = {
     "administrador": [("Usuarios", "/usuarios")],
-    "jefe_sanidad": [("Estado global", "/inicio"), ("Zonas y sensores", "/zonas"),
-                     ("Histórico", "/historico")],
-    "responsable_carpa": [("Mi carpa", "/inicio"), ("Histórico", "/historico")],
-    "tecnico_logistica": [("Recursos", "/inicio"), ("Histórico", "/historico")],
+    "jefe_sanidad": [("Estado global", "/inicio"), ("Mapa", "/mapa"), ("Zonas y sensores", "/zonas"),
+                     ("Histórico", "/historico"), ("Historial de alertas", "/historial-alertas")],
+    "responsable_carpa": [("Mi carpa", "/inicio"), ("Mapa", "/mapa"), ("Histórico", "/historico"),
+                          ("Historial de alertas", "/historial-alertas")],
+    "tecnico_logistica": [("Recursos", "/inicio"), ("Mapa", "/mapa"), ("Histórico", "/historico"),
+                          ("Historial de alertas", "/historial-alertas")],
     "pendiente": [("Cuenta pendiente", "/pendiente")],
 }
 

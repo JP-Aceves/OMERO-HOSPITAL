@@ -45,7 +45,8 @@
         "id": "A2",
         "nombre": "Semáforo de la carpa",
         "tipo": "led_semaforo",
-        "encendido": false
+        "encendido": true,
+        "estado": "normal"
       }
     ]
   },
@@ -75,7 +76,7 @@
         "id": "A3",
         "nombre": "LEDs de evacuación",
         "tipo": "led_evacuacion",
-        "encendido": false
+        "encendido": true
       }
     ]
   },
@@ -83,7 +84,7 @@
     "id": "Z3",
     "nombre": "Exterior del campamento",
     "tipo": "exterior",
-    "responsable": "logistica",
+    "responsable": "logistica2",
     "sensores": [
       {
         "id": "S7",
@@ -94,5 +95,107 @@
       }
     ],
     "actuadores": []
+  },
+  {
+    "id": "Z4",
+    "nombre": "Carpa de triaje",
+    "tipo": "carpa",
+    "responsable": "carpa2",
+    "sensores": [
+      {
+        "id": "S8",
+        "nombre": "DHT22 temperatura",
+        "tipo": "temperatura",
+        "umbral_aviso": 28,
+        "umbral_critico": 32
+      },
+      {
+        "id": "S9",
+        "nombre": "DHT22 humedad",
+        "tipo": "humedad",
+        "umbral_aviso": 60,
+        "umbral_critico": 70
+      },
+      {
+        "id": "S10",
+        "nombre": "MQ-135 calidad del aire",
+        "tipo": "calidad_aire",
+        "umbral_aviso": 20,
+        "umbral_critico": 50
+      },
+      {
+        "id": "S11",
+        "nombre": "LDR luz",
+        "tipo": "luz",
+        "umbral_aviso": 40,
+        "umbral_critico": 20
+      }
+    ],
+    "actuadores": [
+      {
+        "id": "A4",
+        "nombre": "Ventilador",
+        "tipo": "ventilador",
+        "encendido": false
+      },
+      {
+        "id": "A5",
+        "nombre": "Semáforo de la carpa",
+        "tipo": "led_semaforo",
+        "encendido": true,
+        "estado": "aviso"
+      }
+    ]
+  },
+  {
+    "id": "Z5",
+    "nombre": "Carpa de aislamiento",
+    "tipo": "carpa",
+    "responsable": "carpa3",
+    "sensores": [
+      {
+        "id": "S12",
+        "nombre": "DHT22 temperatura",
+        "tipo": "temperatura",
+        "umbral_aviso": 28,
+        "umbral_critico": 32
+      },
+      {
+        "id": "S13",
+        "nombre": "DHT22 humedad",
+        "tipo": "humedad",
+        "umbral_aviso": 60,
+        "umbral_critico": 70
+      },
+      {
+        "id": "S14",
+        "nombre": "MQ-135 calidad del aire",
+        "tipo": "calidad_aire",
+        "umbral_aviso": 20,
+        "umbral_critico": 50
+      },
+      {
+        "id": "S15",
+        "nombre": "LDR luz",
+        "tipo": "luz",
+        "umbral_aviso": 40,
+        "umbral_critico": 20
+      }
+    ],
+    "actuadores": [
+      {
+        "id": "A6",
+        "nombre": "Ventilador",
+        "tipo": "ventilador",
+        "encendido": true
+      },
+      {
+        "id": "A7",
+        "nombre": "Semáforo de la carpa",
+        "tipo": "led_semaforo",
+        "encendido": true,
+        "estado": "critico"
+      }
+    ]
   }
 ]

@@ -11,7 +11,7 @@ from persistence.repositorio_zonas import RepositorioZonas
 from service import simulador
 from service.simulador import Simulador
 
-ZONAS_DE_PRUEBA = Path(__file__).resolve().parent.parent / "data" / "zonas.json"
+ZONAS_DE_PRUEBA = Path(__file__).resolve().parent / "datos" / "zonas.json"
 
 
 def nuevo_simulador(ruta_lecturas, semilla=1):
@@ -161,3 +161,27 @@ def test_desde_terminal_deja_50_lecturas_por_sensor(tmp_path, monkeypatch):
     lecturas = RepositorioLecturas(tmp_path / "data" / "lecturas.json")
     for sensor in sensores_de_prueba():
         assert len(lecturas.de_sensor(sensor.id)) == 50
+
+def test_con_rondas_cada_5_segundos_el_deposito_baja_poco(tmp_path):
+    # Con la app abierta hay una ronda cada 5 segundos (OME-71): el consumo va según el tiempo.
+    zonas = RepositorioZonas(ZONAS_DE_PRUEBA)
+    lecturas = RepositorioLecturas(tmp_path / "lecturas.json")
+    simulador = Simulador(zonas, lecturas, semilla=3)
+    inicio = datetime(2026, 12, 11, 12, 0)
+    for segundos in range(0, 65, 5):
+        simulador._ronda(inicio + timedelta(seconds=segundos))
+
+    niveles = [lectura.valor for lectura in lecturas.de_sensor("S6")]
+    bajadas = [antes - despues for antes, despues in zip(niveles, niveles[1:])]
+    # En 5 segundos toca 1/60 de lo de 5 minutos (0,5 a 2 puntos): unas centésimas, nunca cero.
+    assert all(0.005 < bajada < 0.05 for bajada in bajadas)
+    assert niveles[0] - niveles[-1] < 0.5  # en un minuto baja menos de medio punto
+
+
+def test_con_rondas_cada_5_minutos_el_deposito_baja_como_siempre(tmp_path):
+    zonas = RepositorioZonas(ZONAS_DE_PRUEBA)
+    lecturas = RepositorioLecturas(tmp_path / "lecturas.json")
+    Simulador(zonas, lecturas, semilla=3).generar(10, 5)
+
+    niveles = [lectura.valor for lectura in lecturas.de_sensor("S6")]
+    assert all(0.5 <= antes - despues <= 2.0 for antes, despues in zip(niveles, niveles[1:]))

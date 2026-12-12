@@ -10,7 +10,7 @@ from model.sensor import SensorTemperatura
 from model.zona import Zona
 from persistence.repositorio_zonas import RepositorioZonas
 
-ZONAS_DE_PRUEBA = Path(__file__).resolve().parent.parent / "data" / "zonas.json"
+ZONAS_DE_PRUEBA = Path(__file__).resolve().parent / "datos" / "zonas.json"
 
 
 def nueva_zona(id_zona, responsable=None, sensores=(), actuadores=()):

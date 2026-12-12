@@ -44,3 +44,10 @@ def test_una_cuenta_pendiente_solo_ve_su_aviso():
     assert ruta_inicial("pendiente") == "/pendiente"
     for ruta in ("/inicio", "/zonas", "/usuarios"):
         assert not puede_acceder("pendiente", ruta)
+
+
+def test_los_tres_roles_operativos_tienen_mapa():
+    for rol in ("jefe_sanidad", "responsable_carpa", "tecnico_logistica"):
+        assert puede_acceder(rol, "/mapa")
+    for rol in ("administrador", "pendiente"):
+        assert not puede_acceder(rol, "/mapa")

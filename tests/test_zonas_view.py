@@ -96,12 +96,12 @@ def test_al_pulsar_una_tarjeta_cambia_el_detalle():
 
 def test_guardar_cambia_nombre_y_asigna_responsable():
     pantalla, controlador = vista()
-    pantalla.campo_nombre.value = "Carpa 1"
+    pantalla.campo_nombre.value = "Zona técnica 1"
+    pantalla.campo_tipo.value = "zona_tecnica"
     pantalla.campo_responsable.value = "logistica"
     pantalla._guardar_zona()
     assert controlador.llamadas == [
-        ("editar_zona", "Z1", "Carpa 1", "carpa", "carpa"),
-        ("asignar_responsable", "Z1", "logistica"),
+        ("editar_zona", "Z1", "Zona técnica 1", "zona_tecnica", "logistica"),
     ]
     assert pantalla.mensaje.value == "Cambios guardados."
 
