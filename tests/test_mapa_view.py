@@ -319,7 +319,7 @@ def test_el_mapa_esta_en_el_menu_y_se_abre(campamento, nombre):
 
     assert pagina.route == "/mapa"
     assert "Mapa del campamento" in _textos(pagina.views[0])
-    assert "Pantalla en construcción (OME-82)" not in _textos(pagina.views[0])
+    assert aplicacion.MENSAJE_ERROR_PANTALLA not in _textos(pagina.views[0])
     assert {"mapa_etiqueta_Z1", "mapa_etiqueta_Z2", "mapa_etiqueta_Z3"} <= _claves(pagina.views[0])
 
 
@@ -346,3 +346,21 @@ def test_el_mapa_abierto_se_refresca_con_cada_ronda_de_lecturas(campamento, monk
         asyncio.run(pagina.tarea())
 
     assert len(refrescos) == 2
+
+
+def test_si_una_pantalla_falla_se_avisa_y_el_menu_sigue_funcionando(campamento, monkeypatch):
+    """OME-85: un error al construir una pantalla no rompe la aplicación."""
+    def falla(_vista):
+        raise RuntimeError("fallo de prueba")
+
+    pagina = _entrar("jefe")
+    monkeypatch.setattr(MapaView, "construir", falla)
+
+    pagina.go("/mapa")
+
+    assert aplicacion.MENSAJE_ERROR_PANTALLA in _textos(pagina.views[0])
+    assert "Mapa" in _textos(pagina.views[0])  # el panel lateral sigue ahí
+
+    pagina.go("/historico")
+
+    assert aplicacion.MENSAJE_ERROR_PANTALLA not in _textos(pagina.views[0])

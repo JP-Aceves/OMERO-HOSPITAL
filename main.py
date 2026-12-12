@@ -51,11 +51,15 @@ INTERVALO_LECTURAS = 5  # segundos entre una ronda de lecturas y la siguiente (O
 ROLES_CON_LECTURAS = ("jefe_sanidad", "responsable_carpa", "tecnico_logistica")
 
 
-def pendiente(tarea: str) -> ft.Control:
-    """Lo que se ve mientras la pantalla de un compañero no está mergeada."""
+MENSAJE_ERROR_PANTALLA = "No se ha podido abrir esta pantalla"
+
+
+def error_pantalla() -> ft.Control:
+    """OME-85: lo que se ve si una pantalla falla al construirse; el menú sigue funcionando."""
     return ft.Column([
-        ft.Icon(ft.Icons.CONSTRUCTION, color=tema.TEXTO_SUAVE, size=40),
-        ft.Text(f"Pantalla en construcción ({tarea})", size=18, color=tema.TEXTO_SUAVE),
+        ft.Icon(ft.Icons.ERROR_OUTLINE, color=tema.CRITICO, size=40),
+        ft.Text(MENSAJE_ERROR_PANTALLA, size=18, color=tema.TEXTO),
+        ft.Text("Prueba a abrirla otra vez o elige otra opción del menú.", color=tema.TEXTO_SUAVE),
     ])
 
 
@@ -100,15 +104,12 @@ def main(page: ft.Page) -> None:
     def contenido_inicio(usuario):
         if usuario.ROL == "jefe_sanidad":
             return abrir(DashboardJefeView(usuario, lector))
-        try:
-            if usuario.ROL == "responsable_carpa":  # OME-62
-                carpa = CarpaController(lector, ActuadoresController(zonas_lector))
-                return abrir(DashboardCarpaView(usuario, carpa))
-            if usuario.ROL == "tecnico_logistica":  # OME-63
-                tecnico = TecnicoController(lector, ActuadoresController(zonas_lector), lecturas)
-                return abrir(DashboardTecnicoView(usuario, tecnico))
-        except NotImplementedError:
-            pass  # hasta que su dashboard esté mergeado, sigue el inicio del Sprint 2
+        if usuario.ROL == "responsable_carpa":  # OME-62
+            carpa = CarpaController(lector, ActuadoresController(zonas_lector))
+            return abrir(DashboardCarpaView(usuario, carpa))
+        if usuario.ROL == "tecnico_logistica":  # OME-63
+            tecnico = TecnicoController(lector, ActuadoresController(zonas_lector), lecturas)
+            return abrir(DashboardTecnicoView(usuario, tecnico))
         return InicioView(
             usuario, ZonasController(RepositorioZonas(), repositorio),
             dashboard=lector,
@@ -139,23 +140,23 @@ def main(page: ft.Page) -> None:
         return abrir(HistorialAlertasView(usuario, controlador))
 
     PANTALLAS = {
-        "/inicio": (contenido_inicio, "OME-40"),
-        "/zonas": (contenido_zonas, "OME-35"),
-        "/usuarios": (contenido_usuarios, "OME-57"),
-        "/pendiente": (contenido_pendiente, "OME-61"),
-        "/historico": (contenido_historico, "OME-70"),
-        "/mapa": (contenido_mapa, "OME-82"),
-        "/historial-alertas": (contenido_historial_alertas, "OME-75"),
+        "/inicio": contenido_inicio,          # OME-40
+        "/zonas": contenido_zonas,            # OME-35
+        "/usuarios": contenido_usuarios,      # OME-57
+        "/pendiente": contenido_pendiente,    # OME-61
+        "/historico": contenido_historico,    # OME-70
+        "/mapa": contenido_mapa,              # OME-82
+        "/historial-alertas": contenido_historial_alertas,  # OME-75
     }
 
     def construir_contenido(ruta, usuario):
-        construir, tarea = PANTALLAS[ruta]
         sesion["vista"] = None
         try:
-            return construir(usuario)
-        except NotImplementedError:
-            # Mientras un compañero no termine su parte, la app no se rompe
-            return pendiente(tarea)
+            return PANTALLAS[ruta](usuario)
+        except Exception:  # noqa: BLE001 · OME-85: si una pantalla falla, se avisa y la app sigue
+            traceback.print_exc()
+            sesion["vista"] = None
+            return error_pantalla()
 
     # ---------- callbacks que reciben las vistas ----------
 
