@@ -22,6 +22,16 @@ class UsuariosController:
         with self._operaciones:
             return self.repositorio.cargar()
 
+    def cuentas_para(self, actual: Usuario) -> tuple:
+        """(cuentas, administrador) si quien consulta es un administrador que sigue existiendo; si no, ((), None)."""
+        if actual.ROL != Administrador.ROL:
+            return (), None
+        cuentas = self.listar()
+        for cuenta in cuentas:
+            if cuenta.usuario == actual.usuario and cuenta.ROL == Administrador.ROL:
+                return cuentas, cuenta
+        return (), None
+
     def cambiar_rol(self, usuario: str, rol: str) -> str | None:
         """None si va bien, o el mensaje de error."""
         with self._operaciones:

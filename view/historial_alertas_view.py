@@ -84,7 +84,7 @@ class HistorialAlertasView:
             zonas = self.controlador.zonas(self.usuario)
             firma = tuple((zona["id"], zona["nombre"]) for zona in zonas)
             if firma != self._zonas_firma:
-                todas = "Todas las zonas" if self.usuario.ROL == "jefe_sanidad" else "Todas mis zonas"
+                todas = "Todas las zonas" if self.controlador.ve_todas_las_zonas(self.usuario) else "Todas mis zonas"
                 self.campo_zona.options = [ft.dropdown.Option(_TODAS, todas)] + [
                     ft.dropdown.Option(zona["id"], zona["nombre"]) for zona in zonas
                 ]

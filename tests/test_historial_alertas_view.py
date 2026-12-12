@@ -51,10 +51,12 @@ def controlador():
 )
 def test_consulta_con_el_usuario_y_solo_ofrece_zonas_del_controlador(clase, todas, controlador):
     usuario = clase("Ana", "ana", "hash", "sal")
+    controlador.ve_todas_las_zonas.return_value = clase is JefeSanidad  # OME-84: lo decide el controlador
     vista = HistorialAlertasView(usuario, controlador)
 
     contenido = vista.construir()
 
+    controlador.ve_todas_las_zonas.assert_called_with(usuario)
     controlador.zonas.assert_called_once_with(usuario)
     controlador.consultar.assert_called_once_with(usuario, "")
     opciones = vista.campo_zona.options

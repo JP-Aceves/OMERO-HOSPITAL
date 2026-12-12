@@ -242,3 +242,18 @@ def test_asignacion_y_cambio_de_rol_simultaneos_no_dejan_zona_incompatible(usuar
         assert asignacion.result() in (None, "Un responsable de carpa solo puede tener carpas")
 
     assert RepositorioZonas(zonas.ruta).buscar("Z4").responsable is None
+
+
+def test_cuentas_para_un_administrador_devuelve_las_cuentas_y_su_cuenta(usuarios):
+    controlador, _, admin, _ = usuarios
+
+    cuentas, administrador = controlador.cuentas_para(admin)
+
+    assert {cuenta.usuario for cuenta in cuentas} == {"admin", "tecnico"}
+    assert administrador.usuario == "admin"
+
+
+def test_cuentas_para_otro_rol_no_devuelve_nada(usuarios):
+    controlador, _, _, tecnico = usuarios
+
+    assert controlador.cuentas_para(tecnico) == ((), None)

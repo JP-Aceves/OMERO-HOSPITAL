@@ -220,3 +220,13 @@ def test_historial_vacio_no_crea_el_archivo_al_consultarlo(tmp_path):
 )
 def test_la_ruta_del_historial_solo_admite_roles_operativos(clase, permitido):
     assert puede_acceder(clase.ROL, "/historial-alertas") is permitido
+
+
+@pytest.mark.parametrize(
+    ("clase", "todas"),
+    [(JefeSanidad, True), (ResponsableCarpa, False), (TecnicoLogistica, False)],
+)
+def test_solo_el_jefe_ve_las_alertas_de_todas_las_zonas(contexto, clase, todas):
+    _, _, controlador = contexto
+
+    assert controlador.ve_todas_las_zonas(clase("Ana", "ana", "hash", "sal")) is todas
