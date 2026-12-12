@@ -30,6 +30,7 @@ from persistence.repositorio_zonas import RepositorioZonas
 from service import datos_demo
 from service.simulador import Simulador
 from view import tema
+from view.actuadores_view import ActuadoresView
 from view.dashboard_carpa_view import DashboardCarpaView
 from view.dashboard_jefe_view import DashboardJefeView
 from view.dashboard_tecnico_view import DashboardTecnicoView
@@ -120,7 +121,12 @@ def main(page: ft.Page) -> None:
         return ZonasView(usuario, ZonasController(RepositorioZonas(), repositorio)).construir()
 
     def contenido_usuarios(usuario):
-        return UsuariosView(usuario, UsuariosController(repositorio)).construir()
+        # OME-84: la pantalla del administrador junta sus usuarios y los actuadores;
+        # antes los añadía ShellView, que así no tiene que crear repositorios ni controladores
+        return ft.Column([
+            UsuariosView(usuario, UsuariosController(repositorio)).construir(),
+            ActuadoresView(usuario, ActuadoresController(zonas_lector)),
+        ])
 
     def contenido_historico(usuario):
         return abrir(HistoricoView(usuario, HistoricoController(RepositorioZonas(), lecturas)))
