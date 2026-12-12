@@ -143,7 +143,7 @@ class HistoricoView:
         )
 
         subtitulo = ("Consulta las lecturas pasadas de todas las zonas"
-                     if self.usuario.ROL == "jefe_sanidad"
+                     if self.controlador.puede_ver_global(self.usuario)
                      else "Consulta las lecturas pasadas de las zonas que tienes asignadas")
         self.contenido = ft.Column(
             [

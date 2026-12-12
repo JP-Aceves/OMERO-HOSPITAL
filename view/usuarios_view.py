@@ -27,14 +27,8 @@ class UsuariosView:
         self.controlador = controlador
 
     def _cuentas_y_administrador(self):
-        if self.usuario.ROL != "administrador":
-            return (), None
-
-        cuentas = self.controlador.listar()
-        for cuenta in cuentas:
-            if cuenta.usuario == self.usuario.usuario and cuenta.ROL == "administrador":
-                return cuentas, cuenta
-        return (), None
+        # OME-84: la comprobación del rol la hace el controlador, no la vista
+        return self.controlador.cuentas_para(self.usuario)
 
     def construir(self) -> ft.Control:
         """Devuelve el contenido; main.py lo mete dentro de ShellView."""

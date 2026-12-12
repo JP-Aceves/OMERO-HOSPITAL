@@ -14,6 +14,10 @@ class HistorialAlertasController:
         self.repo_zonas = repo_zonas
         self.repo_alertas = repo_alertas
 
+    def ve_todas_las_zonas(self, usuario: Usuario) -> bool:
+        """El jefe de sanidad consulta las alertas de todo el campamento; el resto, solo las suyas."""
+        return usuario.ROL == "jefe_sanidad"
+
     def zonas(self, usuario: Usuario) -> list[dict]:
         """Zonas actuales autorizadas y, para el jefe, zonas archivadas."""
         if usuario.ROL not in ROLES_OPERATIVOS:
