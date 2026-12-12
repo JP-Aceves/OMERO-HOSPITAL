@@ -129,7 +129,7 @@ Clases y funciones vacías con sus firmas y `raise NotImplementedError("OME-XX")
 | `controller/carpa_controller.py`, `view/dashboard_carpa_view.py` | Dashboard "Mi carpa" | Rodas (OME-62) |
 | `controller/tecnico_controller.py`, `view/dashboard_tecnico_view.py` | Dashboard "Recursos" | Ivan (OME-63) |
 
-Mientras un dashboard no esté hecho, `main.py` sigue enseñando el inicio del Sprint 2 (o "en construcción"), así la app no se rompe.
+Si una pantalla falla al construirse, `main.py` enseña el aviso "No se ha podido abrir esta pantalla" dentro del panel lateral y escribe el error en la consola, así la app no se rompe y se puede seguir usando el menú (OME-85).
 
 ## Formato de los datos (A-03)
 
