@@ -89,7 +89,7 @@ class RegistroView:
 
         tarjeta = ft.Container(
             padding=20, bgcolor=tema.TARJETA,
-            border=ft.border.all(1, "#DFE6EE"), border_radius=16,
+            border=ft.border.all(1, tema.BORDE_SUAVE), border_radius=16,
             content=ft.Column(
                 [
                     ft.Row(

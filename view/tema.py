@@ -17,6 +17,13 @@ AVISO = "#B26A00"
 CRITICO = "#B42318"
 FUENTE_TITULOS = "Clash Display"
 
+# Colores del panel lateral oscuro (OME-84: antes estaban escritos a mano en shell_view.py)
+PANEL_TEXTO = "#FFFFFF"
+PANEL_TEXTO_SUAVE = "#B8C4D0"
+PANEL_ENLACE = "#9CC4F2"
+PANEL_SEPARADOR = "#46586B"
+BORDE_SUAVE = "#DFE6EE"
+
 # Nombres explícitos para que nuevas vistas puedan usar el tema de forma clara.
 COLOR_PANEL = PANEL
 COLOR_PRIMARIO = PRIMARIO

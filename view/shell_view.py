@@ -86,17 +86,17 @@ class ShellView:
         icono = ft.Icon(ft.Icons.CIRCLE_OUTLINED, color=tema.PRIMARIO, size=30)
         if self.compacto:
             return ft.Row([icono], alignment=ft.MainAxisAlignment.CENTER)
-        texto = ft.Text("OMERO", size=22, weight=ft.FontWeight.BOLD, color="#FFFFFF",
+        texto = ft.Text("OMERO", size=22, weight=ft.FontWeight.BOLD, color=tema.PANEL_TEXTO,
                         font_family=tema.FUENTE_TITULOS)
         return ft.Row([icono, texto], spacing=10)
 
     def _opcion(self, titulo: str, ruta: str) -> ft.Control:
         activa = ruta == self.ruta_actual
-        icono = ft.Icon(ICONO_RUTA.get(ruta, ft.Icons.CIRCLE), color="#FFFFFF", size=20)
+        icono = ft.Icon(ICONO_RUTA.get(ruta, ft.Icons.CIRCLE), color=tema.PANEL_TEXTO, size=20)
         if self.compacto:
             fila = ft.Row([icono], alignment=ft.MainAxisAlignment.CENTER)
         else:
-            fila = ft.Row([icono, ft.Text(titulo, color="#FFFFFF", size=15)], spacing=12)
+            fila = ft.Row([icono, ft.Text(titulo, color=tema.PANEL_TEXTO, size=15)], spacing=12)
         return ft.Container(
             content=fila,
             bgcolor=tema.PANEL_ACTIVO if activa else None,
@@ -109,8 +109,8 @@ class ShellView:
 
     def _pie(self) -> ft.Control:
         salir = ft.TextButton(
-            content=ft.Row([ft.Icon(ft.Icons.LOGOUT, color="#9CC4F2", size=18)]
-                           + ([] if self.compacto else [ft.Text("Cerrar sesión", color="#9CC4F2")]),
+            content=ft.Row([ft.Icon(ft.Icons.LOGOUT, color=tema.PANEL_ENLACE, size=18)]
+                           + ([] if self.compacto else [ft.Text("Cerrar sesión", color=tema.PANEL_ENLACE)]),
                            spacing=8),
             on_click=lambda _evento: self.on_cerrar_sesion(),
             tooltip="Cerrar sesión" if self.compacto else None,
@@ -119,9 +119,9 @@ class ShellView:
             return ft.Column([salir], horizontal_alignment=ft.CrossAxisAlignment.CENTER)
         return ft.Column(
             [
-                ft.Divider(color="#46586B"),
-                ft.Text(self.usuario.nombre, color="#FFFFFF", weight=ft.FontWeight.BOLD),
-                ft.Text(NOMBRE_ROL.get(self.usuario.ROL, self.usuario.ROL), color="#B8C4D0", size=13),
+                ft.Divider(color=tema.PANEL_SEPARADOR),
+                ft.Text(self.usuario.nombre, color=tema.PANEL_TEXTO, weight=ft.FontWeight.BOLD),
+                ft.Text(NOMBRE_ROL.get(self.usuario.ROL, self.usuario.ROL), color=tema.PANEL_TEXTO_SUAVE, size=13),
                 salir,
             ],
             spacing=4,
